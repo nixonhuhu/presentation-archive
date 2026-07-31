@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자료 분류 체계의 개선 (Chapter 4)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+        }
+
+        /* 거대 '자료' 노드 */
+        .huge-node-data {
+            position: fixed;
+            left: 4vw; 
+            top: 50%;
+            transform: translateY(-50%);
+            width: 160px;
+            height: 160px;
+            background-color: #FF5154;
+            border-radius: 40px; 
+            font-size: 36px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 3px;
+            box-shadow: 0 20px 40px rgba(255, 81, 84, 0.4);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: nodeFadeIn 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        @keyframes nodeFadeIn {
+            from { opacity: 0; transform: translateY(calc(-50% - 120px)); }
+            to { opacity: 1; transform: translateY(-50%); }
+        }
+
+        /* 우측 컨텐츠 영역 */
+        .content-wrapper {
+            position: absolute;
+            left: calc(4vw + 200px); 
+            right: 4vw; 
+            width: calc(92vw - 200px); 
+            height: 100%;
+            display: flex;
+            align-items: center;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .view-block {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transform-origin: left center;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .tag-badge {
+            font-size: 14px;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background-color: #FF5154;
+        }
+
+        /* =========================================
+           블록 1: AS-IS
+        ========================================= */
+        body.step-0 #block-asis { opacity: 1; pointer-events: auto; transform: translateY(-50%) translateX(0); }
+        body.step-1 #block-asis { opacity: 0; transform: translateY(-50%) translateX(-50px); }
+
+        .view-title-asis {
+            font-size: 32px;
+            font-weight: 800;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.4s ease;
+        }
+
+        .asis-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .cat-group {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border-top: 4px solid #FF5154;
+        }
+
+        .cat-1d { font-size: 20px; font-weight: 800; color: #FF5154; border-bottom: 2px solid #ffeaa7; padding-bottom: 8px; }
+        .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+        .pill { background-color: #f1f2f6; color: #57606f; padding: 6px 14px; border-radius: 20px; font-size: 14.5px; font-weight: 600; white-space: nowrap; transition: all 0.4s ease; border: 1px solid transparent; margin: 0; }
+
+        /* =========================================
+           블록 2: Mapping
+        ========================================= */
+        body.step-0 #block-mapping { transform: translateY(-50%) translateX(50px); }
+        body.step-1 #block-mapping { opacity: 1; pointer-events: auto; transform: translateY(-50%) translateX(0); }
+        body.step-2 #block-mapping { opacity: 0; transform: translateY(-50%) translateX(-50px); }
+
+        .view-title-mapping {
+            font-size: 32px;
+            font-weight: 800;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mapping-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px 30px;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        .map-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #ffffff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+        .map-left { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+        .map-arrow { font-size: 20px; color: #bdc3c7; width: 30px; text-align: center; }
+        .map-right { flex: 1; display: flex; align-items: center; }
+        .map-right .tobe-node { background-color: #FF5154; color: white; padding: 8px 18px; border-radius: 10px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 10px rgba(255, 81, 84, 0.3); }
+
+        .merged .map-arrow { color: #FF5154; font-weight: 900; }
+        .merged .map-right .tobe-node { transform: scale(1.05); }
+
+        .new-dr .map-left { opacity: 0; }
+        .new-dr .map-arrow { color: #FF5154; font-weight: 900; }
+        .new-dr .map-right .tobe-node { transform: scale(1.05); }
+
+
+        /* =========================================
+           블록 3: TO-BE (최종 체계, 형식구분 & 주제구분)
+        ========================================= */
+        body.step-1 #block-tobe { transform: translateY(-50%) translateX(50px); }
+        body.step-2 #block-tobe { opacity: 1; pointer-events: auto; transform: translateY(-50%) translateX(0); }
+        body.step-3 #block-tobe, body.step-4 #block-tobe { opacity: 1; pointer-events: auto; transform: translateY(-50%) translateX(0); transform-origin: center center; }
+
+        /* 다이나믹 타이틀 레이아웃 */
+        .title-wrapper {
+            position: relative;
+            width: 100%;
+            height: 40px;
+            margin-bottom: 30px;
+            transition: all 0.5s ease;
+        }
+
+        .view-title-tobe {
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-size: 32px;
+            font-weight: 800;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.5s ease;
+            white-space: nowrap;
+        }
+
+        /* Step 3, 4에서 중앙 정렬 및 크기 확대 */
+        body.step-3 .title-wrapper, body.step-4 .title-wrapper {
+            display: flex;
+            justify-content: center;
+            height: 50px;
+        }
+        body.step-3 .view-title-tobe, body.step-4 .view-title-tobe {
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 38px;
+        }
+
+        #title-tobe-subject { opacity: 0; pointer-events: none; }
+        body.step-4 #title-tobe-format { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        body.step-4 #title-tobe-subject { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .tobe-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3열 유지 */
+            align-items: start;
+            gap: 15px;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .tobe-item {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-left: 5px solid #FF5154;
+            transition: all 0.4s ease;
+            overflow: hidden; /* 영역 밖 숨김 */
+        }
+
+        .tobe-1d {
+            font-size: 18px;
+            font-weight: 800;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.4s ease;
+        }
+
+        .tobe-1d::before { content: ''; display: inline-block; width: 12px; height: 12px; background-color: #FF5154; border-radius: 4px; }
+
+        /* 형식/형태 뷰 vs 주제구분 뷰 교차 애니메이션 */
+        .format-view, .subject-view {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: flex-start;
+            align-content: flex-start;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .format-view { opacity: 1; max-height: 500px; }
+        .subject-view { opacity: 0; max-height: 0; margin-top: 0; }
+
+        body.step-4 .format-view { opacity: 0; max-height: 0; padding: 0; margin: 0; gap: 0; }
+        body.step-4 .subject-view { opacity: 1; max-height: 500px; margin-top: 5px; }
+
+        .format-view .pill { background-color: #fff; border: 1px solid #dfe4ea; font-size: 13px; margin: 0; }
+
+        .subject-pill {
+            background-color: #fff3e0;
+            color: #d35400;
+            border: 1px solid #fad7a1 !important;
+            font-size: 13px;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-weight: 700;
+        }
+
+        .empty-pill {
+            background-color: #f1f2f6;
+            color: #95a5a6;
+            border: 1px solid #dfe4ea !important;
+        }
+
+        /* 3 Depth 동적 노출용 스타일 */
+        .depth-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            transition: all 0.5s ease;
+            width: auto;
+        }
+        
+        .depth-3-list {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            transition: all 0.6s ease;
+            margin: 0; 
+        }
+        
+        .depth-3-item {
+            font-size: 11px;
+            color: #d35400;
+            background: #fdf2e9;
+            border: 1px solid #fadbd8;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+        }
+
+        /* Step 3 & 4 레이아웃 변화 (노드는 왼쪽 제자리 유지, 콘텐츠는 노드 우측 영역에 3열 배치) */
+        body.step-3 .tobe-grid, body.step-4 .tobe-grid {
+            grid-template-columns: repeat(3, 1fr); /* 3x4 배치 유지 */
+            max-width: none;
+            width: 100%;
+            gap: 18px;
+            padding: 0;
+            box-sizing: border-box;
+            margin: 0;
+        }
+
+        body.step-3 .tobe-item, body.step-4 .tobe-item {
+            padding: 12px 15px; 
+            gap: 8px;
+        }
+
+        body.step-3 .tobe-1d, body.step-4 .tobe-1d { font-size: 16px; }
+
+        body.step-3 .format-view { flex-direction: row; }
+
+        body.step-3 .depth-group {
+            flex: 1 1 calc(50% - 8px); 
+            min-width: 130px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 8px 10px;
+            border: 1px solid #e1e8ed;
+            box-sizing: border-box;
+            align-items: stretch;
+        }
+
+        body.step-3 .depth-group .pill {
+            background: transparent;
+            border: none;
+            padding: 0;
+            color: #FF5154;
+            font-size: 13.5px;
+            font-weight: 800;
+            box-shadow: none;
+        }
+
+        body.step-3 .step2-only { display: none !important; }
+
+        body.step-3 .depth-3-list {
+            opacity: 1;
+            max-height: 400px;
+            margin-top: 6px; 
+        }
+
+    </style>
+</head>
+<body class="step-0">
+
+    <div class="huge-node-data">자료</div>
+
+    <div class="content-wrapper">
+        
+        <!-- 블록 1: AS-IS -->
+        <div class="view-block" id="block-asis">
+            <div class="view-title-asis">
+                <span class="tag-badge">AS-IS</span> 기존 18종 자료 분류 체계
+            </div>
+            <div class="asis-grid">
+                <div class="cat-group">
+                    <div class="cat-1d">영화</div>
+                    <div class="cat-pills">
+                        <span class="pill">필름</span><span class="pill">비디오</span><span class="pill">D시네마</span><span class="pill">동영상</span>
+                    </div>
+                </div>
+                <div class="cat-group">
+                    <div class="cat-1d">이미지</div>
+                    <div class="cat-pills">
+                        <span class="pill">포스터</span><span class="pill">스틸</span><span class="pill">스틸필름</span><span class="pill">전단</span>
+                    </div>
+                </div>
+                <div class="cat-group">
+                    <div class="cat-1d">문헌/텍스트</div>
+                    <div class="cat-pills">
+                        <span class="pill">시나리오/콘티</span><span class="pill">보도자료</span><span class="pill">심의서류</span><span class="pill">기타자료</span>
+                        <span class="pill">도서</span><span class="pill">정간물</span><span class="pill">논문</span><span class="pill">기사/평론</span>
+                    </div>
+                </div>
+                <div class="cat-group">
+                    <div class="cat-1d">기타</div>
+                    <div class="cat-pills">
+                        <span class="pill">음반</span><span class="pill">박물류</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 블록 2: Mapping -->
+        <div class="view-block" id="block-mapping">
+            <div class="view-title-mapping">
+                <span class="tag-badge" style="background-color: #2c3e50;">통합 및 신설</span> 기존 분류의 재배치 (18종 ➔ 11종)
+            </div>
+            <div class="mapping-grid">
+                <div class="map-row"><div class="map-left"><span class="pill">필름</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">필름</span></div></div>
+                <div class="map-row"><div class="map-left"><span class="pill">D시네마</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">D시네마</span></div></div>
+                <div class="map-row"><div class="map-left"><span class="pill">포스터</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">포스터</span></div></div>
+                <div class="map-row"><div class="map-left"><span class="pill">시나리오/콘티</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">시나리오</span></div></div>
+                <div class="map-row"><div class="map-left"><span class="pill">박물류</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">박물류</span></div></div>
+                
+                <div class="map-row merged"><div class="map-left"><span class="pill">비디오</span><span class="pill">동영상</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">비디오</span></div></div>
+                <div class="map-row merged"><div class="map-left"><span class="pill">음반</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">사운드</span></div></div>
+                <div class="map-row merged"><div class="map-left"><span class="pill">스틸</span><span class="pill">스틸필름</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">사진</span></div></div>
+                <div class="map-row merged"><div class="map-left"><span class="pill">보도자료</span><span class="pill">전단</span><span class="pill">박물류 일부</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">홍보자료</span></div></div>
+                <div class="map-row merged"><div class="map-left"><span class="pill">도서</span><span class="pill">정기간행물</span><span class="pill" style="font-size: 11px;">...등 문헌 6종</span></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">문헌자료</span></div></div>
+                
+                <div class="map-row new-dr"><div class="map-left"></div><div class="map-arrow">➔</div><div class="map-right"><span class="tobe-node">Digital Resources (DR)</span></div></div>
+            </div>
+        </div>
+
+        <!-- 블록 3: TO-BE -->
+        <div class="view-block" id="block-tobe">
+            <div class="title-wrapper">
+                <div class="view-title-tobe" id="title-tobe-format">
+                    <span class="tag-badge">TO-BE</span> 신규 11종 체계 및 세부 포맷 (1~3 Depth)
+                </div>
+                <div class="view-title-tobe" id="title-tobe-subject">
+                    <span class="tag-badge" style="background-color: #e67e22;">주제구분</span> 신규 11종 체계별 주제구분 속성
+                </div>
+            </div>
+            
+            <div class="tobe-grid">
+                
+                <div class="tobe-item">
+                    <div class="tobe-1d">비디오</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2">테이프(아날로그)</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">U-matic</span><span class="depth-3-item">1inch</span><span class="depth-3-item">Betamax</span><span class="depth-3-item">VHS</span><span class="depth-3-item">Betacam</span><span class="depth-3-item">Betacam SP</span><span class="depth-3-item">8mm</span>
+                            </div>
+                        </div>
+                        <div class="depth-group">
+                            <span class="pill depth-2">테이프(디지털)</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">Digi-Betacam</span><span class="depth-3-item">MPEG IMX</span><span class="depth-3-item">DV</span><span class="depth-3-item">HDV</span><span class="depth-3-item">DVCAM</span><span class="depth-3-item">HDCAM</span><span class="depth-3-item">HDCAM SR</span><span class="depth-3-item">D2</span><span class="depth-3-item">D3</span><span class="depth-3-item">D5</span>
+                            </div>
+                        </div>
+                        <div class="depth-group">
+                            <span class="pill depth-2">디스크</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">LD</span><span class="depth-3-item">DVD</span><span class="depth-3-item">VCD</span><span class="depth-3-item">HD DVD</span><span class="depth-3-item">Blu-ray</span>
+                            </div>
+                        </div>
+                        <div class="depth-group"><span class="pill depth-2">디지털파일</span></div>
+                    </div>
+                    <!-- 주제구분 뷰 -->
+                    <div class="subject-view">
+                        <span class="pill subject-pill">본편</span><span class="pill subject-pill">홍보영상</span><span class="pill subject-pill">현장/메이킹</span><span class="pill subject-pill">부가영상</span><span class="pill subject-pill">크레딧</span><span class="pill subject-pill">기타</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">사운드</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2">테이프</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">OR</span><span class="depth-3-item">CC</span><span class="depth-3-item">TCA</span><span class="depth-3-item">TDAT</span>
+                            </div>
+                        </div>
+                        <div class="depth-group">
+                            <span class="pill depth-2">디스크</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">CD</span><span class="depth-3-item">MOD</span>
+                            </div>
+                        </div>
+                        <div class="depth-group">
+                            <span class="pill depth-2">레코드</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">LP</span><span class="depth-3-item">SP</span>
+                            </div>
+                        </div>
+                        <div class="depth-group"><span class="pill depth-2">디지털파일</span></div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">주제음악</span><span class="pill subject-pill">효과/배경음</span><span class="pill subject-pill">구술녹음</span><span class="pill subject-pill">현장사운드</span><span class="pill subject-pill">장르음악</span><span class="pill subject-pill">기타</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">사진</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2">인화사진</span>
+                        </div>
+                        <div class="depth-group"><span class="pill depth-2">디지털파일</span></div>
+                        <div class="depth-group"><span class="pill depth-2">네거티브필름</span></div>
+                        <div class="depth-group"><span class="pill depth-2">슬라이드필름</span></div>
+                        <div class="depth-group"><span class="pill depth-2">폴라로이드</span></div>
+                        <div class="depth-group"><span class="pill depth-2">앨범</span></div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">장면스틸</span><span class="pill subject-pill">현장스틸</span><span class="pill subject-pill">외부현장</span><span class="pill subject-pill">홍보용</span><span class="pill subject-pill">인물</span><span class="pill subject-pill">장소</span><span class="pill subject-pill">포스터</span><span class="pill subject-pill">자료사진</span><span class="pill subject-pill">기타</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">홍보자료</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2">전단</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">전단지</span><span class="depth-3-item">팸플릿</span><span class="depth-3-item">카드</span>
+                            </div>
+                        </div>
+                        <div class="depth-group"><span class="pill depth-2">보도자료</span></div>
+                        <div class="depth-group"><span class="pill depth-2">굿즈/상품</span></div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">영화</span><span class="pill subject-pill">인물</span><span class="pill subject-pill">행사</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">시나리오</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2">시나리오</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">일반본</span><span class="depth-3-item">자막본</span><span class="depth-3-item">녹음본</span><span class="depth-3-item">기타</span>
+                            </div>
+                        </div>
+                        <div class="depth-group">
+                            <span class="pill depth-2">콘티</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">러프콘티</span><span class="depth-3-item">촬영콘티</span><span class="depth-3-item">콘티북</span><span class="depth-3-item">기타</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill empty-pill">주제구분 없음</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">문헌자료</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2">출판물</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">도서</span><span class="depth-3-item">연속간행물</span><span class="depth-3-item">논문</span><span class="depth-3-item">소책자</span>
+                            </div>
+                        </div>
+                        <div class="depth-group">
+                            <span class="pill depth-2">기록물</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">심의서류</span><span class="depth-3-item">제작관련문서</span><span class="depth-3-item">기사/스크랩</span><span class="depth-3-item">편지</span><span class="depth-3-item">티켓</span><span class="depth-3-item">기타문서</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">영화</span><span class="pill subject-pill">인물</span><span class="pill subject-pill">연구</span><span class="pill subject-pill">기술</span><span class="pill subject-pill">행사</span><span class="pill subject-pill">전시</span><span class="pill subject-pill">행정</span><span class="pill subject-pill">제도</span><span class="pill subject-pill">기타</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">박물</div>
+                    <div class="format-view">
+                        <div class="depth-group"><span class="pill depth-2">트로피/상패/상장</span></div>
+                        <div class="depth-group"><span class="pill depth-2">의상</span></div>
+                        <div class="depth-group"><span class="pill depth-2">소장품/유품</span></div>
+                        <div class="depth-group"><span class="pill depth-2">기자재</span></div>
+                        <div class="depth-group"><span class="pill depth-2">소품</span></div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">영화</span><span class="pill subject-pill">인물</span><span class="pill subject-pill">행사</span>
+                    </div>
+                </div>
+                
+                <div class="tobe-item">
+                    <div class="tobe-1d">필름</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2 step2-only" style="opacity:0.3;">하위 없음</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">ON</span><span class="depth-3-item">MP</span><span class="depth-3-item">DN</span><span class="depth-3-item">RP</span><span class="depth-3-item">SN</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">본편</span><span class="pill subject-pill">예고편</span><span class="pill subject-pill">기타</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">D시네마</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2 step2-only" style="opacity:0.3;">하위 없음</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">DSM</span><span class="depth-3-item">DCDM</span><span class="depth-3-item">DCP</span><span class="depth-3-item">SOUND</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">본편</span><span class="pill subject-pill">예고편</span>
+                    </div>
+                </div>
+                
+                <div class="tobe-item">
+                    <div class="tobe-1d">포스터</div>
+                    <div class="format-view">
+                        <div class="depth-group">
+                            <span class="pill depth-2 step2-only" style="opacity:0.3;">하위 없음</span>
+                            <div class="depth-3-list">
+                                <span class="depth-3-item">실물</span><span class="depth-3-item">디지털파일</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">영화</span><span class="pill subject-pill">인물</span><span class="pill subject-pill">행사</span>
+                    </div>
+                </div>
+
+                <div class="tobe-item">
+                    <div class="tobe-1d">Digital Resources</div>
+                    <div class="format-view">
+                        <div class="depth-group"><span class="pill depth-2 step2-only" style="opacity:0.3;">하위 없음</span></div>
+                    </div>
+                    <div class="subject-view">
+                        <span class="pill subject-pill">char</span><span class="pill subject-pill">env</span><span class="pill subject-pill">prop</span><span class="pill subject-pill">fx</span><span class="pill subject-pill">driving plate</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentStep = 0;
+        
+        function proceedToNext() {
+            if (currentStep === 0) {
+                document.body.className = 'step-1';
+                currentStep = 1;
+            } else if (currentStep === 1) {
+                document.body.className = 'step-2';
+                currentStep = 2;
+            } else if (currentStep === 2) {
+                document.body.className = 'step-3';
+                currentStep = 3;
+            } else if (currentStep === 3) {
+                document.body.className = 'step-4';
+                currentStep = 4;
+            } else if (currentStep === 4) {
+                window.location.href = 'presentation_chapter5.html';
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') {
+                if (currentStep === 4) { document.body.className = 'step-3'; currentStep = 3; }
+                else if (currentStep === 3) { document.body.className = 'step-2'; currentStep = 2; }
+                else if (currentStep === 2) { document.body.className = 'step-1'; currentStep = 1; }
+                else if (currentStep === 1) { document.body.className = 'step-0'; currentStep = 0; }
+                else { window.location.href = 'presentation_chapter3.html#last'; }
+            }
+        });
+        
+        window.addEventListener('click', proceedToNext);
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-4)으로 세팅
+        if (location.hash === '#last') {
+            document.body.className = 'step-4';
+            currentStep = 4;
+        }
+    </script>
+</body>
+</html>

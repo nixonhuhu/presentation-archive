@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정리 (Chapter 8)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- 전체 컨테이너 --- */
+        .summary-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* --- 쏟아지는 파티클 (초기 상태) --- */
+        .particle {
+            position: absolute;
+            background-color: #bdc3c7;
+            opacity: 0.8;
+            transition: all 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+            /* 처음 열릴 때: 바깥에서 빨간 섬광으로 확 당겨지는 인트로 */
+            animation: particleRush 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation-delay: var(--rush-delay, 0s);
+        }
+        .particle.circle { border-radius: 50%; }
+        .particle.rect { border-radius: 6px; }
+
+        @keyframes particleRush {
+            0% {
+                transform: translate(var(--rush-x, 0), var(--rush-y, 0)) scale(0.2);
+                opacity: 0;
+                background-color: #FF1E1E;
+                box-shadow: 0 0 22px 6px rgba(255, 30, 30, 0.9);
+            }
+            45% {
+                opacity: 1;
+                background-color: #FF4d4d;
+                box-shadow: 0 0 16px 4px rgba(255, 60, 60, 0.75);
+            }
+            100% {
+                transform: translate(0, 0) scale(1);
+                background-color: #bdc3c7;
+                box-shadow: 0 0 0 0 rgba(255, 30, 30, 0);
+            }
+        }
+
+        /* Step 1 이후 파티클 소멸 */
+        body:not(.step-0) .particle {
+            animation: none;
+            left: 50% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) scale(0) !important;
+            opacity: 0 !important;
+        }
+
+        /* --- SVG 연결선 캔버스 --- */
+        #network-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 25; /* 노드들 뒤, 배경 앞 */
+        }
+
+        .network-line {
+            stroke: #aeb6bf;
+            stroke-width: 2px;
+            fill: none;
+            opacity: 0;
+            stroke-linecap: round;
+        }
+
+        /* --- 메인 노드 (전거 & 자료) --- */
+        .main-node {
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 52px;
+            font-weight: 900;
+            color: white;
+            letter-spacing: 2px;
+            
+            /* Step 0: 숨김, 중앙 */
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 50;
+        }
+        
+        .node-auth {
+            background-color: #2980B9;
+            border-radius: 50%;
+            width: 220px;
+            height: 220px;
+            box-shadow: 0 20px 40px rgba(41, 128, 185, 0.4);
+        }
+        
+        .node-data {
+            background-color: #FF5154;
+            border-radius: 45px;
+            width: 220px;
+            height: 220px;
+            box-shadow: 0 20px 40px rgba(255, 81, 84, 0.4);
+        }
+
+        /* Step 1 이후: 제자리로 이동하여 고정 */
+        body:not(.step-0) .node-auth {
+            top: 18%; left: 25%;
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+        body:not(.step-0) .node-data {
+            top: 18%; left: 75%;
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        /* --- 하위 요소 컨테이너 --- */
+        .sub-container {
+            position: absolute;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: flex-start;
+            gap: 15px;
+            transform: translateX(-50%);
+            z-index: 40;
+        }
+
+        #auth-sub { top: 38%; left: 25%; width: 400px; }
+        #data-sub { top: 38%; left: 75%; width: 500px; }
+
+        .sub-item {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: 800;
+            font-size: 18px;
+            opacity: 0;
+            transform: translateY(-40px) scale(0.5);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 전거 하위 (원형) */
+        .auth-item {
+            background-color: #3498db;
+            border-radius: 50%;
+            width: 100px;
+            height: 100px;
+            box-shadow: 0 10px 25px rgba(52, 152, 219, 0.3);
+            border: 2px solid #fff;
+        }
+
+        /* 자료 하위 (둥근 사각형) */
+        .data-item {
+            background-color: #ff7675;
+            border-radius: 20px;
+            width: 110px;
+            height: 55px;
+            box-shadow: 0 10px 25px rgba(255, 118, 117, 0.3);
+            font-size: 16px;
+            border: 2px solid #fff;
+        }
+
+        /* Step 2: 전거 하위 등장 */
+        body.step-2 .auth-item, body.step-3 .auth-item, body.step-4 .auth-item, body.step-5 .auth-item, body.step-6 .auth-item, body.step-7 .auth-item {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Step 3: 자료 하위 등장 */
+        body.step-3 .data-item, body.step-4 .data-item, body.step-5 .data-item, body.step-6 .data-item, body.step-7 .data-item {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* 딜레이 설정 */
+        .auth-item:nth-child(1) { transition-delay: 0.0s; }
+        .auth-item:nth-child(2) { transition-delay: 0.1s; }
+        .auth-item:nth-child(3) { transition-delay: 0.2s; }
+        .auth-item:nth-child(4) { transition-delay: 0.3s; }
+        .auth-item:nth-child(5) { transition-delay: 0.4s; }
+
+        .data-item:nth-child(1) { transition-delay: 0.0s; }
+        .data-item:nth-child(2) { transition-delay: 0.05s; }
+        .data-item:nth-child(3) { transition-delay: 0.1s; }
+        .data-item:nth-child(4) { transition-delay: 0.15s; }
+        .data-item:nth-child(5) { transition-delay: 0.2s; }
+        .data-item:nth-child(6) { transition-delay: 0.25s; }
+        .data-item:nth-child(7) { transition-delay: 0.3s; }
+        .data-item:nth-child(8) { transition-delay: 0.35s; }
+        .data-item:nth-child(9) { transition-delay: 0.4s; }
+        .data-item:nth-child(10) { transition-delay: 0.45s; }
+        .data-item:nth-child(11) { transition-delay: 0.5s; }
+
+        /* --- 정보 설명 박스 (Step 5) --- */
+        .info-text-box {
+            position: absolute;
+            top: 66%; 
+            left: 25%;
+            transform: translate(-50%, 30px);
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 25px 35px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            opacity: 0;
+            transition: all 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+            border-left: 6px solid #2980B9;
+            width: 440px;
+            z-index: 55;
+        }
+
+        .info-text-box .text { word-break: keep-all; }
+
+        .info-text-box .icon {
+            font-size: 32px;
+        }
+
+        .info-text-box .text {
+            font-size: 18px;
+            color: #34495e;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .info-text-box .text strong {
+            color: #2980B9;
+            font-weight: 900;
+        }
+
+        body.step-5 .info-text-box, body.step-6 .info-text-box, body.step-7 .info-text-box {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+
+        /* --- 자료 계층화 블록 (수직 구조, Step 6) --- */
+        #hierarchy-wrap {
+            position: absolute;
+            top: 63%; 
+            left: 75%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            z-index: 65;
+        }
+
+        .h-layer {
+            background: #ffffff;
+            border: 3px solid #FF5154;
+            color: #FF5154;
+            padding: 14px 45px;
+            border-radius: 16px;
+            font-size: 20px;
+            font-weight: 900;
+            box-shadow: 0 10px 25px rgba(255, 81, 84, 0.15);
+            position: relative;
+            opacity: 0;
+            transform: translateY(-50px) scale(0.8);
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .h-layer::after {
+            content: '⬇';
+            position: absolute;
+            bottom: -26px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FF5154;
+            font-size: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .h-layer:last-child::after { display: none; }
+
+        body.step-6 .h-layer, body.step-7 .h-layer {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        body.step-6 .h-layer::after, body.step-7 .h-layer::after {
+            opacity: 1;
+            transition-delay: 0.6s;
+        }
+
+        .h-layer:nth-child(1) { transition-delay: 0.1s; }
+        .h-layer:nth-child(2) { transition-delay: 0.35s; }
+        .h-layer:nth-child(3) { transition-delay: 0.6s; }
+
+        /* --- 개념 블록 (가로형 칩, Step 7) --- */
+        #concept-wrap {
+            position: absolute;
+            top: 92%; 
+            left: 75%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 60;
+            width: max-content;
+        }
+
+        .c-chip {
+            background: #FF5154;
+            color: white;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-size: 22px;
+            font-weight: 800;
+            box-shadow: 0 12px 30px rgba(255, 81, 84, 0.3);
+            border: 2px solid #ff7675;
+            opacity: 0;
+            transform: translateY(50px) scale(0) rotate(-10deg);
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        body.step-7 .c-chip {
+            opacity: 1;
+            transform: translateY(0) scale(1) rotate(0deg);
+        }
+
+        .c-chip:nth-child(1) { transition-delay: 0.1s; }
+        .c-chip:nth-child(2) { transition-delay: 0.25s; }
+        .c-chip:nth-child(3) { transition-delay: 0.4s; }
+        .c-chip:nth-child(4) { transition-delay: 0.55s; }
+
+
+        /* 화면 페이드 아웃 */
+        body.fade-out {
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+    </style>
+</head>
+<body class="step-0">
+
+    <div class="summary-container" id="particle-container">
+        <!-- 파티클은 JS로 600개 동적 생성 -->
+    </div>
+
+    <!-- SVG 연계망 -->
+    <svg id="network-svg"></svg>
+
+    <!-- 메인 노드 -->
+    <div class="main-node node-auth" id="node-auth">전거</div>
+    <div class="main-node node-data" id="node-data">자료</div>
+
+    <!-- 전거 하위 -->
+    <div class="sub-container" id="auth-sub">
+        <div class="sub-item auth-item" id="auth-1">영화</div>
+        <div class="sub-item auth-item" id="auth-2">인물</div>
+        <div class="sub-item auth-item" id="auth-3">단체</div>
+        <div class="sub-item auth-item" id="auth-4">행사</div>
+        <div class="sub-item auth-item" id="auth-5">사건</div>
+    </div>
+
+    <!-- 자료 하위 (11종) -->
+    <div class="sub-container" id="data-sub">
+        <div class="sub-item data-item" id="data-1">필름</div>
+        <div class="sub-item data-item" id="data-2">D시네마</div>
+        <div class="sub-item data-item" id="data-3">비디오</div>
+        <div class="sub-item data-item" id="data-4">사운드</div>
+        <div class="sub-item data-item" id="data-5">사진</div>
+        <div class="sub-item data-item" id="data-6">홍보자료</div>
+        <div class="sub-item data-item" id="data-7">시나리오</div>
+        <div class="sub-item data-item" id="data-8">문헌자료</div>
+        <div class="sub-item data-item" id="data-9">박물</div>
+        <div class="sub-item data-item" id="data-10">포스터</div>
+        <div class="sub-item data-item" id="data-11">DR</div>
+    </div>
+
+    <!-- 정보 설명 박스 (Step 5) -->
+    <div class="info-text-box">
+        <div class="icon">💡</div>
+        <div class="text">
+            각 전거와 자료는 <strong>독립 생성 가능</strong><br>
+            모든 자료는 <strong>1개 이상의 전거와 연계 가능</strong>
+        </div>
+    </div>
+
+    <!-- 자료 계층 (Step 6) -->
+    <div id="hierarchy-wrap">
+        <div class="h-layer">공통정보</div>
+        <div class="h-layer">소장자료정보</div>
+        <div class="h-layer">파일정보</div>
+    </div>
+
+    <!-- 추가 개념 (Step 7) -->
+    <div id="concept-wrap">
+        <div class="c-chip">구성품</div>
+        <div class="c-chip">그룹</div>
+        <div class="c-chip">시리즈</div>
+        <div class="c-chip">컬렉션</div>
+    </div>
+
+    <script>
+        // 초기 회색 파티클 600개 생성하여 화면 가득 채움
+        const pContainer = document.getElementById('particle-container');
+        for (let i = 0; i < 600; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle ' + (Math.random() > 0.5 ? 'circle' : 'rect');
+            const size = Math.random() * 25 + 8;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.opacity = Math.random() * 0.6 + 0.2;
+            const lx = Math.random() * 100;
+            const ty = Math.random() * 100;
+            p.style.left = lx + 'vw';
+            p.style.top = ty + 'vh';
+            p.style.transitionDelay = (Math.random() * 0.5) + 's';
+            // 헤일메리풍 인트로: 화면 중심 기준 바깥쪽에서 확 당겨지도록 시작 오프셋 설정
+            const dirX = lx - 50;
+            const dirY = ty - 50;
+            const mag = Math.sqrt(dirX * dirX + dirY * dirY) || 1;
+            const push = 45 + Math.random() * 55; // 바깥으로 밀린 거리(vh 기준 대략치)
+            p.style.setProperty('--rush-x', (dirX / mag * push) + 'vw');
+            p.style.setProperty('--rush-y', (dirY / mag * push) + 'vh');
+            p.style.setProperty('--rush-delay', (Math.random() * 0.6) + 's');
+            pContainer.appendChild(p);
+        }
+
+        // SVG 선 그리기 함수
+        let isNetworkDrawn = false;
+        function drawNetwork() {
+            if (isNetworkDrawn) return;
+            isNetworkDrawn = true;
+
+            const svg = document.getElementById('network-svg');
+            
+            // 연계 쌍 정의
+            const pairs = [
+                // 메인 노드 연결
+                ['node-auth', 'node-data'],
+                // 전거 내부 연계
+                ['auth-1', 'auth-4'], // 영화-행사
+                ['auth-2', 'auth-3'], // 인물-단체
+                ['auth-5', 'auth-1'], // 사건-영화
+                ['auth-2', 'auth-4'], // 인물-행사
+                // 자료 내부 연계
+                ['data-5', 'data-9'], // 사진-박물
+                ['data-7', 'data-8'], // 시나리오-문헌
+                ['data-3', 'data-4'], // 비디오-사운드
+                ['data-1', 'data-11'], // 필름-DR
+                ['data-6', 'data-10'], // 홍보-포스터
+                // 전거-자료 간 연계 (풍성하게)
+                ['auth-1', 'data-3'], // 영화-비디오
+                ['auth-1', 'data-1'], // 영화-필름
+                ['auth-2', 'data-5'], // 인물-사진
+                ['auth-4', 'data-10'], // 행사-포스터
+                ['auth-3', 'data-8'], // 단체-문헌
+                ['auth-1', 'data-7'], // 영화-시나리오
+                ['auth-5', 'data-11'], // 사건-DR
+                ['auth-2', 'data-9'],  // 인물-박물
+                ['auth-4', 'data-6']   // 행사-홍보자료
+            ];
+
+            pairs.forEach((pair, index) => {
+                const el1 = document.getElementById(pair[0]);
+                const el2 = document.getElementById(pair[1]);
+                if(!el1 || !el2) return;
+
+                const r1 = el1.getBoundingClientRect();
+                const r2 = el2.getBoundingClientRect();
+
+                const x1 = r1.left + r1.width / 2;
+                const y1 = r1.top + r1.height / 2;
+                const x2 = r2.left + r2.width / 2;
+                const y2 = r2.top + r2.height / 2;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                
+                // 베지어 곡선으로 유려하게
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const mx = (x1 + x2) / 2 - dy * 0.15; 
+                const my = (y1 + y2) / 2 + dx * 0.15;
+
+                path.setAttribute('d', `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`);
+                path.setAttribute('class', 'network-line');
+                
+                // 메인 노드 간 선은 두껍게
+                if(pair[0] === 'node-auth' && pair[1] === 'node-data') {
+                    path.style.strokeWidth = '4px';
+                    path.style.stroke = '#95a5a6';
+                }
+
+                svg.appendChild(path);
+
+                // 애니메이션
+                const len = path.getTotalLength();
+                path.style.strokeDasharray = len;
+                path.style.strokeDashoffset = len;
+                
+                setTimeout(() => {
+                    path.style.transition = 'stroke-dashoffset 1.5s ease-in-out, opacity 1s ease';
+                    path.style.strokeDashoffset = 0;
+                    path.style.opacity = 0.4; // 너무 진하지 않게 은은하게
+                }, index * 80);
+            });
+        }
+
+        let currentStep = 0;
+        
+        function proceedToNext() {
+            if (currentStep < 7) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep++;
+                document.body.classList.add('step-' + currentStep);
+                
+                // Step 4 도달 시 다이나믹 네트워크 라인 드로잉
+                if (currentStep === 4) {
+                    drawNetwork();
+                }
+            } else if (currentStep === 7) {
+                // fade-out & move to chapter 9
+                document.body.classList.add('fade-out');
+                setTimeout(() => {
+                    window.location.href = 'presentation_chapter9.html';
+                }, 600);
+            }
+        }
+
+        function proceedToPrev() {
+            if (currentStep > 0) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep--;
+                document.body.classList.add('step-' + currentStep);
+            } else {
+                window.location.href = 'presentation_chapter7.html#last';
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') proceedToPrev();
+        });
+        
+        window.addEventListener('click', proceedToNext);
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-7)으로 세팅
+        if (location.hash === '#last') {
+            document.body.classList.remove('step-0');
+            document.body.classList.add('step-7');
+            currentStep = 7;
+            // 연계망은 레이아웃/트랜지션 안정 후 그림
+            setTimeout(() => { drawNetwork(); }, 800);
+        }
+    </script>
+</body>
+</html>

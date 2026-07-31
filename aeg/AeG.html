@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>보고서를 넘어, 경영을 코칭하다 - AeG 48기 2조</title>
+    
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --bg-alt: #f8fafc;
+            --text-main: #111111;
+            --text-sub: #555555;
+            --text-light: #94A3B8;
+            --point-color-start: #2563EB; /* Tech Blue */
+            --point-color-end: #06B6D4;   /* Cyan */
+            --border-color: #e2e8f0;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-color);
+            overflow: hidden; /* 슬라이드 전환을 위해 스크롤 숨김 */
+        }
+
+        /* 슬라이드 컨테이너 */
+        #presentation-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* 공통 슬라이드 스타일 */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s ease-in-out, visibility 0.6s;
+            box-sizing: border-box;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 10;
+        }
+
+        /* --- 슬라이드 1: 표지 전용 스타일 --- */
+        .slide-1-content {
+            text-align: center;
+        }
+        .team-badge {
+            display: inline-block;
+            padding: 10px 24px;
+            background-color: #F1F5F9;
+            color: #334155;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 2.5rem;
+        }
+        .main-title {
+            font-size: 6.5rem;
+            font-weight: 900;
+            color: var(--text-main);
+            line-height: 1.3;
+            margin: 0 0 2rem 0;
+            letter-spacing: -2.5px;
+            word-break: keep-all;
+        }
+        .highlight {
+            background: linear-gradient(90deg, var(--point-color-start), var(--point-color-end));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            font-size: 2rem;
+            font-weight: 400;
+            color: var(--text-sub);
+            margin: 0;
+            letter-spacing: -1px;
+        }
+        .decorator {
+            width: 80px;
+            height: 6px;
+            background: linear-gradient(90deg, var(--point-color-start), var(--point-color-end));
+            margin: 4rem auto 0 auto;
+            border-radius: 3px;
+        }
+        .team-members {
+            margin-top: 2rem;
+            font-size: 1rem;
+            font-weight: 300;
+            color: var(--text-light);
+        }
+
+        /* --- 공통 콘텐츠 스타일 (슬라이드 2~) --- */
+        .slide-content {
+            width: 80%;
+            max-width: 1200px;
+            text-align: left;
+        }
+        .category-label {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--point-color-start);
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+        .slide-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 0 0 1rem 0;
+            letter-spacing: -1.5px;
+            line-height: 1.3;
+        }
+        .slide-desc {
+            font-size: 1.5rem;
+            color: var(--text-sub);
+            margin-bottom: 4rem;
+            font-weight: 400;
+        }
+        
+        .pain-points-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .pain-card {
+            background-color: var(--bg-alt);
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            position: relative;
+        }
+
+        .pain-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .pain-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+            letter-spacing: -0.5px;
+        }
+
+        .pain-desc {
+            font-size: 1.1rem;
+            color: var(--text-sub);
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+
+        .giant-text-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+        
+        .giant-text-overlay.step {
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .giant-text-overlay.step.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .giant-text {
+            font-size: 15vw;
+            font-weight: 900;
+            color: var(--text-main);
+            letter-spacing: -0.5vw;
+            line-height: 1;
+            margin: 0;
+            text-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+
+        /* --- 추가 슬라이드 디자인 시스템 --- */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-top: 2rem;
+        }
+        
+        .compare-box {
+            padding: 3rem;
+            border-radius: 20px;
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            text-align: center;
+            position: relative;
+        }
+
+        .compare-box.accent {
+            border: 2px solid var(--point-color-start);
+            background: linear-gradient(180deg, #ffffff, #F0F9FF);
+            transform: scale(1.05);
+        }
+
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            background: var(--bg-alt);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
+
+        .flow-icon {
+            flex-shrink: 0;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--point-color-start), var(--point-color-end));
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            color: white;
+            margin-right: 2rem;
+            font-weight: 800;
+        }
+
+        /* --- 스텝 애니메이션 --- */
+        .step {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .step.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 네비게이션 가이드 */
+        .nav-hint {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            font-weight: 500;
+            letter-spacing: 1px;
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="presentation-container">
+        
+        <!-- 슬라이드 1 : 커버 (유지) -->
+        <section class="slide active" id="slide-1">
+            <div class="slide-1-content">
+                <div class="team-badge step active">AeG 48기 2조 발표 자료</div>
+                <h1 class="main-title step active" style="transition-delay: 0.1s">
+                    보고서를 넘어,<br>
+                    <span class="highlight">경영을 코칭하다</span>
+                </h1>
+                <h2 class="subtitle step active" style="transition-delay: 0.2s">AI 에이전트 기반 범정부 성과관리 플랫폼</h2>
+                <div class="decorator step active" style="transition-delay: 0.3s"></div>
+                <div class="team-members step active" style="transition-delay: 0.4s">
+                    김은신 · 김현득 · 박훈홍 · 이승은 · 유성관
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 2 : 페인 포인트 (유지) -->
+        <section class="slide" id="slide-2">
+            <div class="slide-content"> <!-- 클래스명 일치시킴 -->
+                <div class="category-label step">GENESIS</div>
+                <h2 class="slide-title step">왜 우리는 매년 연말,<br>'보고서'와 싸워야 하는가?</h2>
+                <p class="slide-desc step">공공기관 실무 현장에서 직접 겪은 한계에서 출발했습니다.</p>
+                
+                <div class="pain-points-grid">
+                    <div class="pain-card step">
+                        <div class="pain-icon">⛓️</div>
+                        <div class="pain-title">경영평가라는<br>거대한 굴레</div>
+                        <div class="pain-desc">
+                            1년간 전사 전략을 짜고 부서에 KPI를 하달해도, 모든 업무가 오직 '평가 점수'로만 귀결되는 구조적 한계를 벗어나기 어렵습니다.
+                        </div>
+                    </div>
+                    
+                    <div class="pain-card step">
+                        <div class="pain-icon">📝</div>
+                        <div class="pain-title">끝없는<br>보고서 스트레스</div>
+                        <div class="pain-desc">
+                            매년 연말, 연초가 되면 흩어진 실적을 긁어모아 편람의 논리에 맞게 억지로 포장하는 소모적인 감정 노동을 반복합니다.
+                        </div>
+                    </div>
+
+                    <div class="pain-card step">
+                        <div class="pain-icon">📉</div>
+                        <div class="pain-title">주객전도된<br>우리의 행정력</div>
+                        <div class="pain-desc">
+                            국민을 위한 본질적인 공공 서비스 제공보다 '보고서를 잘 쓰기 위한' 문서 작업에 더 많은 시간과 에너지를 낭비합니다.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="giant-text-overlay step">
+                <h2 class="giant-text" style="color: #EF4444;">PAIN POINT</h2>
+            </div>
+        </section>
+
+        <!-- 슬라이드 3 : 데이터 확장의 가능성 (NEW) -->
+        <section class="slide" id="slide-3">
+            <div class="slide-content">
+                <div class="category-label step">DATA ASSETS</div>
+                <h2 class="slide-title step">단순한 1차적 데이터를 넘어,<br><span class="highlight">거시적 데이터까지 담아낸다면?</span></h2>
+                <p class="slide-desc step">우리 내부에는 보고서 작성을 위한 1차 데이터뿐 아니라, 전략을 위한 메타 데이터도 존재합니다.</p>
+                
+                <div class="compare-grid">
+                    <div class="pain-card step" style="padding: 3rem;">
+                        <h3 style="font-size: 1.8rem; color: var(--text-main); margin-bottom: 1rem;">1차적 기초 데이터</h3>
+                        <p style="font-size: 1.2rem; color: var(--text-sub); line-height: 1.6; margin-bottom: 2rem;">"보고서를 쓰기 위한 재료들"</p>
+                        <ul style="text-align: left; font-size: 1.2rem; line-height: 1.8; color: var(--text-sub);">
+                            <li><strong>ERP 데이터</strong> 및 사내 메신저 텍스트</li>
+                            <li>그룹웨어 문서 및 파일 아카이브</li>
+                            <li><strong>우수기관 벤치마킹</strong> 경영평가 보고서</li>
+                            <li>최근 3년간 자체 지적사항 및 <strong>녹취록</strong></li>
+                        </ul>
+                    </div>
+                    
+                    <div class="pain-card step" style="padding: 3rem; border: 2px solid var(--point-color-start); background-color: #F8FAFC;">
+                        <h3 style="font-size: 1.8rem; color: var(--point-color-start); margin-bottom: 1rem;">경영/전략 메타 데이터</h3>
+                        <p style="font-size: 1.2rem; color: var(--text-sub); line-height: 1.6; margin-bottom: 2rem;">"조직의 방향성을 결정하는 재료들"</p>
+                        <ul style="text-align: left; font-size: 1.2rem; line-height: 1.8; color: var(--text-main); font-weight: 500;">
+                            <li>기관의 <strong>전략 체계도</strong></li>
+                            <li>부서별 <strong>KPI 및 개인 MBO</strong> 지표</li>
+                            <li><strong>국가 정책</strong> 및 상위 거버넌스 지침</li>
+                            <li>거시적 <strong>환경 변화 요인</strong> 데이터</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 4 : 생각의 발전 (NEW) -->
+        <section class="slide" id="slide-4">
+            <div class="slide-content">
+                <div class="category-label step">EVOLUTION OF THOUGHT</div>
+                <h2 class="slide-title step">과연 '보고서'가 우리의 최종 목표인가?</h2>
+                <p class="slide-desc step">환경 변화와 기관 전략을 분석해 <strong style="color: var(--point-color-start);">최적의 캐스케이딩(Cascading)</strong>을 구현하는 것이 먼저입니다.</p>
+                
+                <div class="compare-grid" style="gap: 2rem;">
+                    <div class="compare-box step">
+                        <h3 style="font-size: 1.5rem; color: #EF4444; margin-bottom: 1rem;">기존의 인식 (주객전도)</h3>
+                        <p style="font-size: 1.2rem; color: var(--text-sub); line-height: 1.6;">보고서를 잘 쓰기 위해<br>사업 실적을 억지로 짜맞춤</p>
+                        <div style="margin-top: 1.5rem; font-size: 3rem; color: #EF4444;">❌</div>
+                    </div>
+
+                    <div class="compare-box accent step">
+                        <h3 style="font-size: 1.5rem; color: var(--point-color-start); margin-bottom: 1rem;">우리의 통찰 (정상화)</h3>
+                        <p style="font-size: 1.2rem; color: var(--text-sub); line-height: 1.6; font-weight: 600;">경영을 잘하고 좋은 성과를 거두는 것이 목표.<br>보고서는 '경영 현황'을 책으로 묶은 산출물일 뿐.</p>
+                        <div style="margin-top: 1.5rem; font-size: 3rem; color: var(--point-color-start);">⭕</div>
+                    </div>
+                </div>
+
+                <div class="step" style="text-align: center; margin-top: 3rem;">
+                    <p style="font-size: 1.6rem; font-weight: 700; color: var(--text-main); background: #F1F5F9; padding: 1.5rem; border-radius: 12px; display: inline-block;">
+                        "이 방대한 데이터라면, 단순 대필을 넘어 <span class="highlight">기관에 가장 맞는 전략체계 자체를 제안</span>할 수 있지 않을까?"
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 5 : 에이전틱 AI의 탄생 (NEW) -->
+        <section class="slide" id="slide-5">
+            <div class="slide-content">
+                <div class="category-label step">THE GOV-AGENT</div>
+                <h2 class="slide-title step">평가위원을 내 책상 위로,<br><span class="highlight">'에이전틱(Agentic) AI'의 탄생</span></h2>
+                <p class="slide-desc step">단순히 보고서를 작성하는 AI가 아닙니다. 기관의 전략과 사업을 아우릅니다.</p>
+                
+                <div class="flow-container">
+                    <div class="flow-step step">
+                        <div class="flow-icon">1</div>
+                        <div>
+                            <h3 style="font-size: 1.5rem; margin: 0 0 0.5rem 0; color: var(--text-main);">무료 컨설팅: 최적화된 전략 및 KPI 제안</h3>
+                            <p style="font-size: 1.2rem; margin: 0; color: var(--text-sub);">평가위원들의 시각을 학습한 AI가 환경 변화에 맞춰 기관 전략과 부서 KPI를 선제적으로 설계합니다.</p>
+                        </div>
+                    </div>
+
+                    <div class="flow-step step">
+                        <div class="flow-icon">2</div>
+                        <div>
+                            <h3 style="font-size: 1.5rem; margin: 0 0 0.5rem 0; color: var(--text-main);">답답한 통제가 아닌, 사업의 PDCA 관리</h3>
+                            <p style="font-size: 1.2rem; margin: 0; color: var(--text-sub);">수십 년간 견고해진 경영평가 지표와 편람에 따라, 각 부서의 사업이 올바른 방향으로 가고 있는지 상시 모니터링하고 코칭합니다.</p>
+                        </div>
+                    </div>
+
+                    <div class="flow-step step" style="border: 2px solid var(--point-color-start); background: #F0F9FF;">
+                        <div class="flow-icon" style="background: var(--text-main);">3</div>
+                        <div>
+                            <h3 style="font-size: 1.5rem; margin: 0 0 0.5rem 0; color: var(--point-color-start);">부산물로서의 '깔끔한 보고서 자동 작성'</h3>
+                            <p style="font-size: 1.2rem; margin: 0; color: var(--text-sub); font-weight: 500;">완벽하게 관리된 사업 실적과 전략 데이터를 바탕으로, 연말에 가장 완결성 높은 형태의 보고서를 자동으로 산출해냅니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 6 : 시장의 확장성 (SCALABILITY) -->
+        <section class="slide" id="slide-6">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">SCALABILITY</div>
+                <h2 class="slide-title step">이름만 다를 뿐, <span class="highlight">'고통의 유전자'</span>는 같다</h2>
+                <p class="slide-desc step">주관 부처와 용어만 다를 뿐, 조직 성과관리와 수검의 메커니즘은 사실상 동일합니다.</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-bottom: 3rem;">
+                    
+                    <!-- 공공기관 -->
+                    <div class="pain-card step" style="text-align: center; padding: 3rem 2rem;">
+                        <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-light); margin-bottom: 1rem;">대상 조직</div>
+                        <h3 style="font-size: 2.2rem; font-weight: 800; color: var(--text-main); margin: 0 0 2rem 0;">공공기관</h3>
+                        
+                        <div style="background: #F1F5F9; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;">
+                            <div style="font-size: 1rem; color: var(--text-sub); margin-bottom: 0.5rem;">주관 부처</div>
+                            <div style="font-size: 1.4rem; font-weight: 700; color: var(--point-color-start);">기획재정부</div>
+                        </div>
+                        
+                        <div style="background: #F1F5F9; border-radius: 12px; padding: 1.5rem;">
+                            <div style="font-size: 1rem; color: var(--text-sub); margin-bottom: 0.5rem;">평가 모듈</div>
+                            <div style="font-size: 1.4rem; font-weight: 700; color: var(--text-main);">경영실적평가</div>
+                        </div>
+                    </div>
+
+                    <!-- 중앙부처/청 -->
+                    <div class="pain-card step" style="text-align: center; padding: 3rem 2rem;">
+                        <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-light); margin-bottom: 1rem;">대상 조직</div>
+                        <h3 style="font-size: 2.2rem; font-weight: 800; color: var(--text-main); margin: 0 0 2rem 0;">중앙부처 / 청</h3>
+                        
+                        <div style="background: #F1F5F9; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;">
+                            <div style="font-size: 1rem; color: var(--text-sub); margin-bottom: 0.5rem;">주관 부처</div>
+                            <div style="font-size: 1.4rem; font-weight: 700; color: var(--point-color-start);">국무조정실</div>
+                        </div>
+                        
+                        <div style="background: #F1F5F9; border-radius: 12px; padding: 1.5rem;">
+                            <div style="font-size: 1rem; color: var(--text-sub); margin-bottom: 0.5rem;">평가 모듈</div>
+                            <div style="font-size: 1.4rem; font-weight: 700; color: var(--text-main);">정부업무평가</div>
+                        </div>
+                    </div>
+
+                    <!-- 지방자치단체 -->
+                    <div class="pain-card step" style="text-align: center; padding: 3rem 2rem;">
+                        <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-light); margin-bottom: 1rem;">대상 조직</div>
+                        <h3 style="font-size: 2.2rem; font-weight: 800; color: var(--text-main); margin: 0 0 2rem 0;">지방자치단체</h3>
+                        
+                        <div style="background: #F1F5F9; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;">
+                            <div style="font-size: 1rem; color: var(--text-sub); margin-bottom: 0.5rem;">주관 부처</div>
+                            <div style="font-size: 1.4rem; font-weight: 700; color: var(--point-color-start);">행정안전부</div>
+                        </div>
+                        
+                        <div style="background: #F1F5F9; border-radius: 12px; padding: 1.5rem;">
+                            <div style="font-size: 1rem; color: var(--text-sub); margin-bottom: 0.5rem;">평가 모듈</div>
+                            <div style="font-size: 1.4rem; font-weight: 700; color: var(--text-main);">지자체 합동평가</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="step" style="background: linear-gradient(90deg, #F0F9FF, #E0F2FE); padding: 2rem; border-radius: 20px; text-align: center; border: 2px solid var(--point-color-start);">
+                    <p style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin: 0; line-height: 1.5;">
+                        결론 : <span style="color: var(--point-color-start);">성과관리 → 실적발굴 → 자체평가 → 상위기관 검증</span><br>
+                        모든 평가가 동일한 4단계 구조를 공유한다.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 7 : 전체 프로세스 요약 (플로우차트) (NEW) -->
+        <section class="slide" id="slide-7">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">ARCHITECTURE</div>
+                <h2 class="slide-title step">기획에서 아웃풋까지 이어지는<br><span class="highlight">에이전틱 워크플로우</span></h2>
+                <p class="slide-desc step">Top-Down 전략 수립부터 연중 수시 모니터링, 그리고 맞춤형 자동 렌더링까지 하나의 프로세스로 순환합니다.</p>
+                
+                <div class="step" style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-alt); padding: 3rem; border-radius: 20px; border: 1px solid var(--border-color); position: relative;">
+                    <!-- 연결선 -->
+                    <div style="position: absolute; top: 50%; left: 10%; right: 10%; height: 4px; background: var(--border-color); z-index: 1; transform: translateY(-50%);"></div>
+
+                    <!-- 스텝 1 -->
+                    <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 2rem; border-radius: 50%; width: 140px; height: 140px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 10px 20px rgba(0,0,0,0.05); border: 2px solid var(--point-color-start);">
+                        <div style="font-size: 2rem; font-weight: 800; color: var(--point-color-start);">1</div>
+                        <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 0.5rem; word-break: keep-all;">전략 및 KPI 컨설팅</div>
+                    </div>
+
+                    <!-- 스텝 2 -->
+                    <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 2rem; border-radius: 50%; width: 140px; height: 140px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 10px 20px rgba(0,0,0,0.05); border: 2px solid var(--point-color-end);">
+                        <div style="font-size: 2rem; font-weight: 800; color: var(--point-color-end);">2</div>
+                        <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 0.5rem; word-break: keep-all;">상시 코칭 및 Push</div>
+                    </div>
+
+                    <!-- 스텝 3 -->
+                    <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 2rem; border-radius: 50%; width: 140px; height: 140px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 10px 20px rgba(0,0,0,0.05); border: 2px solid var(--point-color-start);">
+                        <div style="font-size: 2rem; font-weight: 800; color: var(--point-color-start);">3</div>
+                        <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 0.5rem; word-break: keep-all;">실적 발굴 및 BP 매칭</div>
+                    </div>
+
+                    <!-- 스텝 4 -->
+                    <div style="position: relative; z-index: 2; text-align: center; background: linear-gradient(135deg, var(--point-color-start), var(--point-color-end)); padding: 2rem; border-radius: 50%; width: 140px; height: 140px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 10px 30px rgba(37, 99, 235, 0.3); color: white;">
+                        <div style="font-size: 2rem; font-weight: 800;">4</div>
+                        <div style="font-size: 1.1rem; font-weight: 700; margin-top: 0.5rem; word-break: keep-all;">다중 포맷 자동 렌더링</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 8 : 상세 프로세스 1 (학습 및 기획) -->
+        <section class="slide" id="slide-8">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">CORE PROCESS 1</div>
+                <h2 class="slide-title step">과거를 학습하고,<br>최적의 전략과 실행을 이끌다 (기획 단계)</h2>
+                <p class="slide-desc step">수동적인 작성을 넘어, 선제적으로 경영 전반을 코칭합니다.</p>
+                
+                <div class="flow-container" style="margin-top: 0;">
+                    <div class="flow-step step" style="padding: 1.5rem;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem;">1</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: var(--text-main);">과거 학습 및 최적의 전략체계 구성</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;">전년도 경영평가 보고서, 사전 질의, 지적 내용, 최종 결과를 AI가 딥러닝합니다. 이를 바탕으로 올해 경평에 들어갈 <strong>최적의 전략체계 초안</strong>을 구성하며, 에이전트는 구체적 사유와 함께 합리성을 증명합니다. (수정 및 재컨설팅 상시 지원)</p>
+                        </div>
+                    </div>
+
+                    <div class="flow-step step" style="padding: 1.5rem;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem;">2</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: var(--text-main);">기관 및 부서 단위 KPI 캐스케이딩(Cascading)</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;">전략체계를 바탕으로 <strong>기관 전체의 KPI를 설정하고, 부서별 KPI까지 초안을 자동 작성</strong>합니다. 경평에 가장 유리한 논리적 근거를 제시하며, 담당자의 수정 내역에 맞춘 실시간 재컨설팅을 제공합니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 9 : 상세 프로세스 2 (코칭 및 모니터링) -->
+        <section class="slide" id="slide-9">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">CORE PROCESS 2</div>
+                <h2 class="slide-title step">지적사항을 방어하고,<br>PDCA 기반으로 현장을 움직이다 (실행 단계)</h2>
+                
+                <div class="flow-container" style="margin-top: 2rem;">
+                    <div class="flow-step step" style="padding: 1.5rem;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem;">3</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: var(--text-main);">지적사항 방어 가이드 및 일정 체크</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;">전년도 지적사항 해결을 위해 <strong>"언제부터 무엇을 해야 하는지"</strong> 선제적 가이드를 제시합니다. 편람을 적시에 클리어할 실적 가이드라인을 제공하여 사업팀과 전략팀 모두 실적 누락을 방지합니다.</p>
+                        </div>
+                    </div>
+
+                    <div class="flow-step step" style="padding: 1.5rem;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem;">4</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: var(--text-main);">PDCA 기반 선제적 푸시(Push) 및 통합 모니터링</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;"><strong>사업팀:</strong> "지금쯤 어떤 환류 데이터(성과)가 나와야 하는지" AI가 선제적으로 제안하고 독려합니다.<br><strong>전략팀:</strong> 각 사업팀이 놓치고 있는 핵심 실적이 무엇인지 대시보드를 통해 수시로 모니터링하고 관리합니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 10 : 상세 프로세스 3 (발굴 및 렌더링) -->
+        <section class="slide" id="slide-10">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">CORE PROCESS 3</div>
+                <h2 class="slide-title step">충분히 쌓인 데이터,<br><span class="highlight">완벽한 아웃풋을 렌더링하다 (결과 단계)</span></h2>
+                <p class="slide-desc step">벤치마킹과 편람 분석이 완료된 AI가 최적의 형태로 산출물을 자동 작성합니다.</p>
+                
+                <div class="flow-container" style="margin-top: 0;">
+                    <div class="flow-step step" style="padding: 1.5rem;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem; background: var(--text-sub);">5</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: var(--text-main);">가장 '먹힐만한' 우수사례(BP) 큐레이션</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;">축적된 실적 중 평가위원에게 가장 소구력 있는 BP를 AI가 방대한 데이터(우수기관 벤치마킹, 편람 등) 속에서 발굴하고 추천합니다.</p>
+                        </div>
+                    </div>
+
+                        <!-- 카드 4 : 파인튜닝 렌더링 -->
+                        <div class="pain-card step" style="padding: 2.5rem; border: 2px solid var(--point-color-start);">
+                            <div style="font-size: 2rem; margin-bottom: 1rem; color: var(--point-color-start);">🖨️</div>
+                            <h3 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin-bottom: 1rem;">다중 양식 파인튜닝 렌더링 알고리즘</h3>
+                            <p style="font-size: 1.1rem; color: var(--text-sub); line-height: 1.6;">
+                                경평 보고서, 국감 자료 등 각 요구 양식의 구조화된 포맷을 완벽하게 분석합니다. <strong>에이전트가 추출한 데이터를 어떤 복잡한 구조의 보고서 양식이든 오차 없이 꽂아 넣어 최적의 아웃풋을 산출</strong>하는 고도화된 렌더링 기술입니다.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+			
+        <!-- 슬라이드 11 : Core Process 3 (렌더링) & Summary -->
+        <section class="slide" id="slide-11">
+            <div class="slide-content">
+                <div class="category-label step">THE GRAND FINALE</div>
+                <h2 class="slide-title step">모든 재료가 완벽하게 준비되었습니다.<br><span class="highlight">이제, 출력만 하십시오.</span></h2>
+                <p class="slide-desc step">우수 기관의 보고서 벤치마킹, 편람 지표, 자체 3년 데이터를 통해<br><b>작성 양식이 최적으로 파인튜닝된 AI</b>가 결과물을 산출합니다.</p>
+
+                <div class="step" style="background: linear-gradient(135deg, var(--bg-alt), #EFF6FF); border: 1px solid var(--point-color-start); border-radius: 20px; padding: 3rem; box-shadow: 0 15px 40px rgba(37, 99, 235, 0.1);">
+                    <div style="display: flex; gap: 2rem; justify-content: space-around;">
+                        <div style="flex: 1; text-align: center; padding: 1.5rem; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                            <h4 style="font-size: 1.2rem; color: var(--point-color-start); font-weight: 800; margin-bottom: 1rem;">🏢 각 사업팀</h4>
+                            <p style="font-size: 1.1rem; color: var(--text-main); margin:0;">부서별 자체평가를 위한<br><b>세부 실적 보고서 자동 생성</b></p>
+                        </div>
+                        <div style="flex: 1; text-align: center; padding: 1.5rem; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                            <h4 style="font-size: 1.2rem; color: var(--point-color-start); font-weight: 800; margin-bottom: 1rem;">👑 전략/평가팀</h4>
+                            <p style="font-size: 1.1rem; color: var(--text-main); margin:0;">기관 전체를 아우르는<br><b>경영평가 본보고서 자동 생성</b></p>
+                        </div>
+                        <div style="flex: 1; text-align: center; padding: 1.5rem; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                            <h4 style="font-size: 1.2rem; color: var(--point-color-start); font-weight: 800; margin-bottom: 1rem;">🎙️ 비계량 실사 대응</h4>
+                            <p style="font-size: 1.1rem; color: var(--text-main); margin:0;">평가위원의 사전 질의에 대한<br><b>방어 논리 및 답변서 자동 생성</b></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>			
+
+     <!-- 슬라이드 12 : 시스템 인프라 및 아키텍처 (데이터 및 보안) -->
+        <section class="slide" id="slide-12">
+            <div class="slide-content">
+                <div class="category-label step">INFRASTRUCTURE & SECURITY</div>
+                <h2 class="slide-title step">B2G 시장의 생명은 '보안'.<br><span class="highlight">내부 구축형(On-Premise) 데이터 파이프라인</span></h2>
+                <p class="slide-desc step">사내망을 벗어나지 않는 안전한 환경에서 모든 행정 데이터를 통합합니다.</p>
+                
+                <div class="pain-points-grid step" style="margin-top: 2rem;">
+                    <!-- Data Integration -->
+                    <div class="pain-card">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">🗄️</div>
+                        <h3 class="pain-title">내부 데이터 완벽 통합</h3>
+                        <p class="pain-desc">그룹웨어, ERP, 사내 메신저 등에 흩어진 기안문, 파일, 메시지 등 내부의 모든 문서를 취합할 수 있는 사내 통합 데이터 시스템 환경을 구축합니다.</p>
+                    </div>
+                    
+                    <!-- On-Premise sLLM -->
+                    <div class="pain-card" style="border: 2px solid var(--point-color-start);">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">🔒</div>
+                        <h3 class="pain-title" style="color: var(--point-color-start);">망분리 특화 sLLM</h3>
+                        <p class="pain-desc">학습 데이터가 절대 외부로 유출되지 않도록, 공공기관 망분리 정책을 완벽히 준수하는 <b>내부 구축형(On-Premise) sLLM 모델</b>을 핵심 엔진으로 사용합니다.</p>
+                    </div>
+
+                    <!-- N2SF Security -->
+                    <div class="pain-card">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">🛡️</div>
+                        <h3 class="pain-title">N2SF 기반 철통 보안</h3>
+                        <p class="pain-desc">N2SF(National Network Security Framework) 아키텍처를 기반으로 네트워크를 설계하여, 민감한 공공 데이터에 대한 부서별/권한별 차별적 보안 인프라를 제공합니다.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 13 : 시스템 인프라 및 아키텍처 (엔진 및 렌더링) -->
+        <section class="slide" id="slide-13">
+            <div class="slide-content">
+                <div class="category-label step">AI ENGINE & RENDERING</div>
+                <h2 class="slide-title step">경영평가에 특화된<br><span class="highlight">에이전틱 AI 코어 엔진</span></h2>
+                <p class="slide-desc step">환각 없이 정확하게, 공공기관의 언어(양식)로 산출물을 만들어냅니다.</p>
+                
+                <div class="step" style="display: flex; align-items: stretch; justify-content: space-between; gap: 1.5rem; margin-top: 2rem;">
+                    <!-- Logical RAG -->
+                    <div class="pain-card" style="flex: 1; padding: 2rem;">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🧠</div>
+                        <h3 class="pain-title">지식 그래프 기반 RAG</h3>
+                        <p class="pain-desc">단순한 키워드 매칭을 넘어, 내부 데이터를 기반으로 논리적 유추를 수행합니다. <b>"근거(Reference)가 없으면 생성하지 않는"</b> 지식 그래프 기반 RAG를 구축하여 할루시네이션(환각)을 원천 차단합니다.</p>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--point-color-start);">➔</div>
+                    
+                    <!-- Proactive Coaching -->
+                    <div class="pain-card" style="flex: 1; padding: 2rem;">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">⚡</div>
+                        <h3 class="pain-title">선제적 관리 에이전트</h3>
+                        <p class="pain-desc">경영평가 프로세스에 완벽히 최적화되어, 단순 응답형이 아닌 실무자에게 먼저 KPI 관리와 사업 방향을 제안하는 <b>'주도형(Agentic)' 생성형 AI</b>로 동작합니다.</p>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--point-color-start);">➔</div>
+                    
+                    <!-- Fine-Tuned Rendering -->
+                    <div class="pain-card" style="flex: 1; padding: 2rem; border-top: 4px solid var(--point-color-start);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">📄</div>
+                        <h3 class="pain-title">맞춤형 렌더링 알고리즘</h3>
+                        <p class="pain-desc">아무리 좋은 내용도 공공의 양식에 맞지 않으면 의미가 없습니다. 경영평가 보고서, 국감 자료 등 <b>각 보고서 특유의 포맷에 맞춰 최적의 아웃풋을 산출하는 파인튜닝 렌더링 알고리즘</b>을 적용합니다.</p>
+                    </div>
+                </div>
+            </div>
+        </section>				
+
+        <!-- 슬라이드 14 : 현실적 한계와 위기 -->
+        <section class="slide" id="slide-14">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">REALITY CHECK</div>
+                <h2 class="slide-title step">20년 차 경평 담당자의 뼈아픈 현실,<br><span class="highlight">현장의 4대 저항과 돌파구</span></h2>
+                
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; margin-top: 2rem;">
+                    <div class="pain-card step" style="padding: 2rem;">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">🫥</div>
+                        <h3 style="font-size: 1.4rem; color: var(--text-main); margin-bottom: 0.5rem;">1. "쓸 실적 자체가 없는데요?"</h3>
+                        <p style="font-size: 1.1rem; color: var(--text-sub); line-height: 1.5;"><strong>돌파구:</strong> 연말에 쥐어짜는 것이 아니라, 에이전틱 AI의 철저한 연중 모니터링과 선제적 푸시 관리를 통해 근본적인 실적 누락을 방지합니다.</p>
+                    </div>
+                    <div class="pain-card step" style="padding: 2rem;">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">🧱</div>
+                        <h3 style="font-size: 1.4rem; color: var(--text-main); margin-bottom: 0.5rem;">2. 조직 문화의 저항 (부서 텃세)</h3>
+                        <p style="font-size: 1.1rem; color: var(--text-sub); line-height: 1.5;">"예산/인력이 없다", "우리 사업은 그런 게 아니다"라는 저항을 극복하기 위해, 표준화된 시스템의 관리를 통해 중장기적으로 사업과 보고서의 퀄리티가 동반 상승하는 선순환을 증명합니다.</p>
+                    </div>
+                    <div class="pain-card step" style="padding: 2rem;">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">💢</div>
+                        <h3 style="font-size: 1.4rem; color: var(--text-main); margin-bottom: 0.5rem;">3. 사람 간의 감정 마찰</h3>
+                        <p style="font-size: 1.1rem; color: var(--text-sub); line-height: 1.5;">전략기획팀이 각 사업팀에 일일이 실적을 요구하고 읍소하며 생기는 극심한 감정 마찰을, 객관적인 'AI 시스템의 독촉'으로 대체하여 흡수합니다.</p>
+                    </div>
+                    <div class="pain-card step" style="padding: 2rem; border: 2px solid var(--point-color-start); background: #F0F9FF;">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">⚠️</div>
+                        <h3 style="font-size: 1.4rem; color: var(--point-color-start); margin-bottom: 0.5rem;">4. 도덕적 해이 (Moral Hazard) 우려</h3>
+                        <p style="font-size: 1.1rem; color: var(--text-sub); line-height: 1.5;">"사람이 안 쓰고 AI가 대필해 준다?"라는 우려는 이 시스템의 본질이 아닙니다. 이 문제에 대한 궁극적인 해결책은 결론에서 제시하겠습니다.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 15 : 위기를 기회로 (평가자 시장 개척) -->
+        <section class="slide" id="slide-15">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">CRISIS TO OPPORTUNITY</div>
+                <h2 class="slide-title step">"주관 부처에서 AI 사용을 막는다면?"<br><span class="highlight">위기를 기회로 바꾸는 양방향 BM</span></h2>
+                
+                <div class="step" style="background: #F1F5F9; border-radius: 16px; padding: 1.5rem 2rem; margin-bottom: 2rem; border-left: 5px solid var(--text-sub);">
+                    <p style="font-size: 1.2rem; color: var(--text-sub); margin: 0; font-style: italic;">
+                        "우리 시스템으로 작성한 보고서를 잡아내는 'AI 색출 툴'도 우리가 팔면 됩니다." (Joke 😆)
+                    </p>
+                </div>
+
+                <div class="compare-grid" style="gap: 2rem; align-items: stretch;">
+                    <div class="compare-box step" style="text-align: left; padding: 2.5rem; display: flex; flex-direction: column; justify-content: center;">
+                        <h3 style="font-size: 1.6rem; color: #EF4444; margin-bottom: 1rem;">🤔 평가위원들의 치명적 애로사항</h3>
+                        <ul style="font-size: 1.2rem; color: var(--text-sub); line-height: 1.8; padding-left: 1.5rem; margin: 0;">
+                            <li>매번 바뀌는 복잡한 지표와 편람 숙지의 한계</li>
+                            <li>수많은 낯선 기관의 방대한 제출 자료를 단기간에 검토해야 하는 압박</li>
+                            <li><strong>평가위원의 주관 및 이해도에 따라 동일 실적도 결과가 갈리는 편차 발생</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="compare-box accent step" style="text-align: left; padding: 2.5rem; display: flex; flex-direction: column; justify-content: center;">
+                        <h3 style="font-size: 1.6rem; color: var(--point-color-start); margin-bottom: 1rem;">💡 평가 주관기관용 '채점 도구' 판매</h3>
+                        <ul style="font-size: 1.2rem; color: var(--text-main); line-height: 1.8; padding-left: 1.5rem; margin: 0;">
+                            <li>평가위원의 주관을 배제하고, AI가 편람에 따라 <strong>방대한 자료를 객관적으로 분석 및 채점</strong></li>
+                            <li>평가의 공정성과 일관성을 극대화하는 강력한 검증 도구 제공</li>
+                            <li><strong>수검자(방어)와 평가자(채점) 쌍방향을 모두 아우르는 거대 생태계 구축</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 16 : 시스템의 수평적 확장 -->
+        <section class="slide" id="slide-16">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">HORIZONTAL EXPANSION</div>
+                <h2 class="slide-title step">단일 평가를 넘어,<br><span class="highlight">범정부 컴플라이언스 무한 확장팩</span></h2>
+                <p class="slide-desc step">모든 원천 데이터가 내부에 존재하기에 가능한 압도적인 확장성입니다.</p>
+                
+                <div class="flow-container" style="margin-top: 0;">
+                    <div class="flow-step step" style="padding: 1.5rem;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem;">🔄</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: var(--text-main);">국정감사 및 다중 포맷 보고서 자동화</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;">동일한 성과 데이터라도, 각 의원실이나 주관 부처에서 원하는 <strong>커스텀 포맷만 입력하면</strong> AI가 포맷을 학습하여 즉시 맞춤형 데이터를 렌더링하고 자동 생성합니다.</p>
+                        </div>
+                    </div>
+
+                    <div class="flow-step step" style="padding: 1.5rem; border: 2px solid var(--point-color-start); background: #F0F9FF;">
+                        <div class="flow-icon" style="width: 60px; height: 60px; font-size: 1.5rem; margin-right: 1.5rem; background: linear-gradient(135deg, #10B981, #059669);">🧩</div>
+                        <div>
+                            <h3 style="font-size: 1.4rem; margin: 0 0 0.5rem 0; color: #059669;">법정 의무 평가 확장팩 (Plug-in Modules) 적용</h3>
+                            <p style="font-size: 1.1rem; margin: 0; color: var(--text-sub); line-height: 1.5;">대부분의 공공기관이 의무적으로 수검받아야 하는 다양한 평가에 <strong>[편람 학습 → 에이전트 실적 관리 → AI 자동 작성]</strong>이라는 동일한 프로세스를 무한대로 적용합니다.</p>
+                            <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
+                                <span style="background: white; padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid #10B981; color: #059669; font-size: 1rem; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">개인정보보호 수준평가</span>
+                                <span style="background: white; padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid #10B981; color: #059669; font-size: 1rem; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">정보보안감사</span>
+                                <span style="background: white; padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid #10B981; color: #059669; font-size: 1rem; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">공공데이터 운영실태 평가</span>
+                                <span style="background: white; padding: 0.6rem 1.2rem; border-radius: 20px; border: 1px solid #10B981; color: #059669; font-size: 1rem; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">데이터기반행정 실태점검</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 17 : Business Model Canvas -->
+        <section class="slide" id="slide-17">
+            <div class="slide-content" style="max-width: 1400px; width: 95%;">
+                <div class="category-label step">BUSINESS MODEL CANVAS</div>
+                <h2 class="slide-title step">압도적인 <span class="highlight">시장 장악력과 수익 구조</span></h2>
+                <p class="slide-desc step">플랫폼이 곧 정부와 공공기관의 표준 인프라가 되는 비즈니스 모델입니다.</p>
+                
+                <div class="step" style="display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: auto auto; gap: 1rem; background: var(--bg-alt); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--border-color);">
+                    <!-- 상단 열 -->
+                    <div style="grid-column: 1 / 2; background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+                        <h4 style="font-size: 1.1rem; color: var(--point-color-start); margin: 0 0 1rem 0;">핵심 파트너</h4>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.95rem; color: var(--text-sub); line-height: 1.5;">
+                            <li>공공존 클라우드 제공사 (CSP)</li>
+                            <li>공공행정/평가 컨설팅 펌</li>
+                            <li>기존 그룹웨어/ERP 제공업체</li>
+                        </ul>
+                    </div>
+
+                    <div style="grid-column: 2 / 3; display: flex; flex-direction: column; gap: 1rem;">
+                        <div style="flex: 1; background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+                            <h4 style="font-size: 1.1rem; color: var(--point-color-start); margin: 0 0 1rem 0;">핵심 활동</h4>
+                            <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.95rem; color: var(--text-sub); line-height: 1.5;">
+                                <li>내부 데이터 파이프라인 개발</li>
+                                <li>평가 편람 지식 그래프 구축</li>
+                                <li>보고서 양식 렌더링 최적화</li>
+                            </ul>
+                        </div>
+                        <div style="flex: 1; background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+                            <h4 style="font-size: 1.1rem; color: var(--point-color-start); margin: 0 0 1rem 0;">핵심 자원</h4>
+                            <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.95rem; color: var(--text-sub); line-height: 1.5;">
+                                <li>LLM 기반 RAG 알고리즘</li>
+                                <li>공공문서 포맷 파싱 기술</li>
+                                <li>CSAP 인증 클라우드/sLLM</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div style="grid-column: 3 / 4; background: linear-gradient(135deg, var(--point-color-start), var(--point-color-end)); padding: 1.5rem; border-radius: 12px; color: white;">
+                        <h4 style="font-size: 1.3rem; margin: 0 0 1rem 0; font-weight: 800;">가치 제안</h4>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1rem; line-height: 1.6;">
+                            <li>전략부터 증빙까지 단절 없는 <b>'성과 Cascading'</b></li>
+                            <li>AI 선제적 알림 통한 <b>평가 리스크 Zero화</b></li>
+                            <li>원클릭 다중 포맷 자동 변환으로 <b>행정 피로도 획기적 감소</b></li>
+                        </ul>
+                    </div>
+
+                    <div style="grid-column: 4 / 5; display: flex; flex-direction: column; gap: 1rem;">
+                        <div style="flex: 1; background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+                            <h4 style="font-size: 1.1rem; color: var(--point-color-start); margin: 0 0 1rem 0;">고객 관계</h4>
+                            <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.95rem; color: var(--text-sub); line-height: 1.5;">
+                                <li>데이터 연동/표준화 지원</li>
+                                <li>평가 편람 지속적 업데이트</li>
+                                <li>전담 기술 및 AX 컨설팅</li>
+                            </ul>
+                        </div>
+                        <div style="flex: 1; background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+                            <h4 style="font-size: 1.1rem; color: var(--point-color-start); margin: 0 0 1rem 0;">유통 채널</h4>
+                            <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.95rem; color: var(--text-sub); line-height: 1.5;">
+                                <li>B2G 전용 SaaS 플랫폼</li>
+                                <li>디지털서비스몰 수의계약</li>
+                                <li>공공 IT/행정 혁신 세미나</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div style="grid-column: 5 / 6; background: white; padding: 1.5rem; border-radius: 12px; border: 2px solid var(--text-main);">
+                        <h4 style="font-size: 1.1rem; color: var(--text-main); margin: 0 0 1rem 0;">고객군 (Segments)</h4>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.95rem; color: var(--text-main); line-height: 1.5; font-weight: 500;">
+                            <li style="margin-bottom: 0.5rem;">공공/부처/지자체 <b>기획·평가 총괄 부서</b></li>
+                            <li>실적을 관리하는 <b>전사 사업 부서 실무진</b> 및 경영진</li>
+                        </ul>
+                    </div>
+
+                    <!-- 하단 열 -->
+                    <div style="grid-column: 1 / 4; background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+                        <h4 style="font-size: 1.1rem; color: #EF4444; margin: 0 0 1rem 0;">비용 구조 (Cost Structure)</h4>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1rem; color: var(--text-sub); line-height: 1.5;">
+                            <li>AI 모델 학습, 파인튜닝 및 추론 컴퓨팅/API 클라우드 비용</li>
+                            <li>보안 요건 충족 및 아키텍처 개발을 위한 고급 인건비</li>
+                            <li>초기 B2G 진입 보안 인증(CSAP 등) 및 마케팅/영업 비용</li>
+                        </ul>
+                    </div>
+
+                    <div style="grid-column: 4 / 6; background: white; padding: 1.5rem; border-radius: 12px; border: 2px solid #10B981;">
+                        <h4 style="font-size: 1.1rem; color: #10B981; margin: 0 0 1rem 0;">수익 구조 (Revenue Streams)</h4>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1rem; color: var(--text-main); line-height: 1.5; font-weight: 600;">
+                            <li>기본 플랫폼 연간 구독료 (기관 규모/유저 수 기반)</li>
+                            <li>모듈별 추가 과금 (경영평가팩, 정보보안팩 등 Plug-in)</li>
+                            <li>초기 데이터 마이그레이션 및 커스터마이징 셋업 비용</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 18 : 서비스 라인업 (수익 창출 패키지) -->
+        <section class="slide" id="slide-18">
+            <div class="slide-content" style="max-width: 1400px; width: 90%;">
+                <div class="category-label step">REVENUE MODEL</div>
+                <h2 class="slide-title step">무한한 락인(Lock-in)을 창출하는<br><span class="highlight">B2G 구독형 서비스 라인업</span></h2>
+                <p class="slide-desc step">도입부터 고도화, 그리고 전사적 확장까지 이어지는 체계적인 수익 모델입니다.</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 2rem;">
+                    
+                    <!-- Basic -->
+                    <div class="pain-card step" style="display: flex; flex-direction: column;">
+                        <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-sub); margin-bottom: 0.5rem;">STEP 1</div>
+                        <h3 style="font-size: 2.2rem; font-weight: 900; color: var(--text-main); margin: 0 0 1rem 0;">BASIC</h3>
+                        <div style="font-size: 1.1rem; color: var(--text-light); margin-bottom: 2rem;">초기 도입 및 인프라 구축</div>
+                        
+                        <div style="flex-grow: 1;">
+                            <ul style="padding-left: 1.5rem; margin: 0; font-size: 1.1rem; color: var(--text-sub); line-height: 1.8;">
+                                <li>내부 데이터망 연동 및 셋업 (1회성 과금)</li>
+                                <li>기본 경영평가 모듈 제공</li>
+                                <li>문서 파싱 및 RAG 1차 구축</li>
+                                <li>부서별 기본 유저 라이선스</li>
+                            </ul>
+                        </div>
+                        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); text-align: center; font-weight: 700; color: var(--text-sub);">
+                            기본 연간 구독료 + 셋업비
+                        </div>
+                    </div>
+
+                    <!-- Plus -->
+                    <div class="pain-card step" style="display: flex; flex-direction: column; border: 2px solid var(--point-color-start); transform: scale(1.05); z-index: 10;">
+                        <div style="position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: var(--point-color-start); color: white; padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px;">가장 많이 도입하는 모델</div>
+                        <div style="font-size: 1.5rem; font-weight: 800; color: var(--point-color-start); margin-bottom: 0.5rem;">STEP 2</div>
+                        <h3 style="font-size: 2.2rem; font-weight: 900; color: var(--point-color-start); margin: 0 0 1rem 0;">PLUS</h3>
+                        <div style="font-size: 1.1rem; color: var(--text-sub); margin-bottom: 2rem; font-weight: 500;">상시 모니터링 및 AI 컨설팅</div>
+                        
+                        <div style="flex-grow: 1;">
+                            <ul style="padding-left: 1.5rem; margin: 0; font-size: 1.1rem; color: var(--text-main); line-height: 1.8; font-weight: 500;">
+                                <li><b>Basic 패키지 전체 포함</b></li>
+                                <li>AI 기반 실적 선제적 알림(Push)</li>
+                                <li>전략 및 KPI 캐스케이딩 제안</li>
+                                <li>우수사례(BP) 큐레이션</li>
+                                <li>매년 변경 편람 무상 업데이트</li>
+                            </ul>
+                        </div>
+                        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); text-align: center; font-weight: 800; color: var(--point-color-start);">
+                            프리미엄 연간 구독료 (Lock-in)
+                        </div>
+                    </div>
+
+                    <!-- Ultra -->
+                    <div class="pain-card step" style="display: flex; flex-direction: column; background: var(--text-main); color: white;">
+                        <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.5rem;">STEP 3</div>
+                        <h3 style="font-size: 2.2rem; font-weight: 900; color: white; margin: 0 0 1rem 0;">ULTRA</h3>
+                        <div style="font-size: 1.1rem; color: #94A3B8; margin-bottom: 2rem;">전사 컴플라이언스 통합팩</div>
+                        
+                        <div style="flex-grow: 1;">
+                            <ul style="padding-left: 1.5rem; margin: 0; font-size: 1.1rem; color: #CBD5E1; line-height: 1.8;">
+                                <li><b>Plus 패키지 전체 포함</b></li>
+                                <li>국정감사 실시간 대응 렌더링</li>
+                                <li style="color: #38BDF8; font-weight: 600;">법정의무평가 Plug-in 무제한</li>
+                                <li style="font-size: 0.95rem;">(개인정보, 보안, 데이터행정 등)</li>
+                                <li>평가 주관기관 채점 도구 연동</li>
+                            </ul>
+                        </div>
+                        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #334155; text-align: center; font-weight: 700; color: #38BDF8;">
+                            엔터프라이즈 모듈별 추가 과금
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+		
+<!-- 슬라이드 19 : 최종 요약 (Summary) -->
+        <section class="slide" id="slide-19">
+            <div class="slide-content" style="max-width: 1400px; width: 95%;">
+                <div class="category-label step">EXECUTIVE SUMMARY</div>
+                <h2 class="slide-title step">에이전틱 AI 기반<br><span class="highlight">통합 성과관리 플랫폼의 본질</span></h2>
+                <p class="slide-desc step">우리는 보고서를 자동화하는 것이 아니라, 경영 자체를 혁신합니다.</p>
+                
+                <div class="step" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; background: var(--bg-alt); padding: 3rem; border-radius: 20px; border: 1px solid var(--border-color); position: relative; overflow: hidden;">
+                    
+                    <!-- 배경 장식 -->
+                    <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(6, 182, 212, 0.1)); border-radius: 50%; z-index: 0;"></div>
+
+                    <!-- 1. 기반 (Foundation) -->
+                    <div style="position: relative; z-index: 1; background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border-top: 4px solid var(--text-light);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🗄️</div>
+                        <h3 style="font-size: 1.6rem; color: var(--text-main); margin-bottom: 1rem; font-weight: 800;">1. Data & Model</h3>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1.1rem; color: var(--text-sub); line-height: 1.6;">
+                            <li style="margin-bottom: 0.5rem;">보고서 작성을 위한 <b>모든 원천 데이터는 이미 내부에 존재</b></li>
+                            <li style="margin-bottom: 0.5rem;">평가 편람 및 양식에 맞춰 <b>파인튜닝된 전용 AI 모델</b> 탑재</li>
+                            <li>환각(Hallucination) 없는 <b>지식 그래프 기반 RAG</b> 연동</li>
+                        </ul>
+                    </div>
+
+                    <!-- 2. 핵심 (Core Engine) -->
+                    <div style="position: relative; z-index: 1; background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 15px 40px rgba(37, 99, 235, 0.1); border-top: 4px solid var(--point-color-start); transform: scale(1.05);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🧠</div>
+                        <h3 style="font-size: 1.6rem; color: var(--point-color-start); margin-bottom: 1rem; font-weight: 800;">2. Agentic Coaching</h3>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1.1rem; color: var(--text-main); line-height: 1.6; font-weight: 500;">
+                            <li style="margin-bottom: 0.5rem;">단순 대필을 넘어 <b>전략-경영-사업에 대한 입체적 컨설팅</b> 수행</li>
+                            <li style="margin-bottom: 0.5rem;">환경 변화를 반영한 <b>기관 및 부서 KPI 최적화 제안</b></li>
+                            <li>적시에 실적을 창출하고 보고서화하도록 <b>선제적 PDCA 관리 및 Push</b></li>
+                        </ul>
+                    </div>
+
+                    <!-- 3. 확장 (Expansion) -->
+                    <div style="position: relative; z-index: 1; background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border-top: 4px solid var(--point-color-end);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🌐</div>
+                        <h3 style="font-size: 1.6rem; color: var(--text-main); margin-bottom: 1rem; font-weight: 800;">3. Infinite Scalability</h3>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1.1rem; color: var(--text-sub); line-height: 1.6;">
+                            <li style="margin-bottom: 0.5rem;">데이터화된 실적을 바탕으로 <b>다중 양식(국감 등) 보고서 동시 생성</b></li>
+                            <li style="margin-bottom: 0.5rem;">동일한 알고리즘을 <b>다양한 법정 의무 평가(정보보안 등)로 무한 이식</b></li>
+                            <li>평가자와 수검자를 동시에 공략하는 <b>B2G 듀얼 마켓 생태계 장악</b></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 최종 클로징 메시지 -->
+                <div class="step" style="text-align: center; margin-top: 3rem;">
+                    <p style="font-size: 2.2rem; font-weight: 900; color: var(--text-main); letter-spacing: -1px; margin: 0;">
+                        "AI가 보고서를 쓰는 세상에서,<br>우리는 <span class="highlight">보고서를 통해 경영을 혁신하는 시스템</span>을 팝니다."
+                    </p>
+                </div>
+            </div>
+        </section>		
+
+       <!-- 슬라이드 20 : 배운 점 적용 (Lessons Learned) -->
+        <section class="slide" id="slide-20">
+            <div class="slide-content" style="max-width: 1400px; width: 95%;">
+                <div class="category-label step">LESSONS LEARNED</div>
+                <h2 class="slide-title step">AeG 철학의 시스템화,<br><span class="highlight">우리가 배운 것을 어떻게 담아냈는가</span></h2>
+                <p class="slide-desc step">AeG 과정에서 얻은 통찰은 이 비즈니스 모델을 관통하는 핵심 철학이 되었습니다.</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 1rem;">
+                    
+                    <!-- Card 1: 결정지능과 재배치 -->
+                    <div class="pain-card step" style="border-top: 4px solid var(--point-color-start);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🧭</div>
+                        <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">결정지능과 AI의 재배치</h3>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1.1rem; color: var(--text-sub); line-height: 1.6;">
+                            <li style="margin-bottom: 0.5rem;"><b>결정지능 :</b> 작은 것은 자동화하여 AI가 결정하게 하고, 우리는 큰 의사결정에 집중합니다.</li>
+                            <li style="margin-bottom: 0.5rem;"><b>대체가 아닌 재배치 :</b> 옛것이 새것을 이기는 유일한 조건은 '합집합'으로 흡수하는 것. AI를 잘 쓰는 인간이 살아남습니다.</li>
+                            <li><b>인간의 영역 :</b> 검증이 어렵고 오류 비용이 높은 영역(경영 전략)은 결국 인간과 AI의 시너지가 필요합니다.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Card 2: 혁신과 실행 -->
+                    <div class="pain-card step" style="border-top: 4px solid var(--text-main);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🏃‍♂️</div>
+                        <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">리스크를 넘는 혁신과 실행</h3>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1.1rem; color: var(--text-sub); line-height: 1.6;">
+                            <li style="margin-bottom: 0.5rem;"><b>혁신의 당위성 :</b> 10년 후 망할 것이 자명할 때, 당장 도입할 혁신의 리스크가 90%라도 우리는 그 혁신을 선택해야 합니다.</li>
+                            <li><b>우선 달린다 :</b> AI 기술 도입에 '완벽한 준비'란 있을 수 없습니다. 우선 현장에 부딪히고 달리는 것이 정답입니다.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Card 3: 기술과 도메인의 결합 -->
+                    <div class="pain-card step" style="border-top: 4px solid var(--point-color-end);">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🤝</div>
+                        <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">시스템 사상과 도메인 시너지</h3>
+                        <ul style="padding-left: 1.2rem; margin: 0; font-size: 1.1rem; color: var(--text-sub); line-height: 1.6;">
+                            <li style="margin-bottom: 0.5rem;"><b>N2SF 기본 아키텍처 :</b> 공공 정보보안의 새로운 패러다임인 N2SF 모델을 시스템의 근간으로 설계했습니다.</li>
+                            <li style="margin-bottom: 0.5rem;"><b>선제적 AI (Push) :</b> 우리가 찾지 않고, AI가 먼저 우리를 찾아와 사업을 관리하도록 패러다임을 바꿉니다.</li>
+                            <li><b>극대화된 시너지 :</b> AI 응용기술과 우리의 공공 도메인 전문성이 만났을 때 진정한 파괴적 혁신이 일어납니다.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 21 : OS 얼럿창 시뮬레이션 -->
+        <section class="slide" id="slide-21" style="background-color: rgba(0, 0, 0, 0.75); backdrop-filter: blur(5px);">
+            <div class="step" style="background: white; width: 450px; border-radius: 16px; box-shadow: 0 25px 50px rgba(0,0,0,0.25); overflow: hidden; text-align: center; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                <div style="background: var(--point-color-start); color: white; padding: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <span style="font-size: 1.5rem;">🔔</span>
+                    <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700;">시스템 알림</h3>
+                </div>
+                <div style="padding: 2.5rem 2rem;">
+                    <p style="font-size: 1.2rem; color: var(--text-main); margin: 0 0 0.5rem 0; font-weight: 600;">GovTech 에이전틱 AI로부터<br>새로운 메시지가 도착했습니다.</p>
+                    <p style="font-size: 0.95rem; color: var(--text-sub); margin: 0;">긴급히 확인해야 할 성과 코칭 리포트가 있습니다.</p>
+                </div>
+                <div style="padding: 1rem; background: #F8FAFC; border-top: 1px solid var(--border-color);">
+                    <!-- 버튼 클릭 시 다음 슬라이드(웹메일)로 넘어가도록 설정 -->
+                    <button onclick="nextAction()" style="width: 100%; padding: 1rem; background: var(--point-color-start); color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+                        메일 확인하기 (mail.koreafilm.or.kr)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 22 : 가짜 웹메일 UI & BP 리포트 팝업 -->
+        <section class="slide" id="slide-22" style="background-color: #F3F4F6; padding: 0;">
+            
+            <!-- 가짜 브라우저 창 -->
+            <div style="width: 100vw; height: 100vh; display: flex; flex-direction: column;">
+                
+                <!-- 브라우저 헤더 -->
+                <div style="height: 50px; background: #E2E8F0; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid #CBD5E1;">
+                    <div style="display: flex; gap: 8px;">
+                        <div style="width: 12px; height: 12px; border-radius: 50%; background: #EF4444;"></div>
+                        <div style="width: 12px; height: 12px; border-radius: 50%; background: #F59E0B;"></div>
+                        <div style="width: 12px; height: 12px; border-radius: 50%; background: #10B981;"></div>
+                    </div>
+                    <div style="margin-left: 20px; background: white; padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; color: var(--text-sub); flex-grow: 1; max-width: 500px; display: flex; align-items: center; gap: 8px;">
+                        🔒 https://mail.koreafilm.or.kr
+                    </div>
+                </div>
+
+                <!-- 메일 클라이언트 영역 -->
+                <div style="display: flex; flex-grow: 1; overflow: hidden;">
+                    
+                    <!-- 사이드바 -->
+                    <div style="width: 250px; background: white; border-right: 1px solid var(--border-color); padding: 2rem 1rem;">
+                        <h2 style="margin: 0 0 2rem 1rem; font-size: 1.4rem; font-weight: 800; color: var(--point-color-start);">한국영상자료원 Mail</h2>
+                        <ul style="list-style: none; padding: 0; margin: 0;">
+                            <li style="padding: 10px 15px; background: #EFF6FF; color: var(--point-color-start); font-weight: 700; border-radius: 8px; margin-bottom: 5px;">📥 받은편지함 (1)</li>
+                            <li style="padding: 10px 15px; color: var(--text-sub); cursor: pointer;">📤 보낸편지함</li>
+                            <li style="padding: 10px 15px; color: var(--text-sub); cursor: pointer;">📁 중요 보관함</li>
+                        </ul>
+                    </div>
+
+                    <!-- 메일 본문 영역 -->
+                    <div class="step" style="flex-grow: 1; padding: 3rem; background: white; overflow-y: auto;">
+                        
+                        <!-- 메일 헤더 -->
+                        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem; margin-bottom: 2rem;">
+                            <h1 style="font-size: 1.8rem; margin: 0 0 1rem 0; font-weight: 700;">[긴급/코칭] '한국고전영화 AI 파운데이션' 우수사례(BP) 초안 제안의 건</h1>
+                            <div style="display: flex; justify-content: space-between; color: var(--text-sub);">
+                                <div><b>보낸사람:</b> 성과관리 AI 에이전트 &lt;ai@koreafilm.or.kr&gt;</div>
+                                <div><b>받는사람:</b> 정보자원팀 유성관 팀장 &lt;sk.yoo@koreafilm.or.kr&gt;</div>
+                            </div>
+                        </div>
+
+                        <!-- 메일 본문 (AI 톤앤매너 적용) -->
+                        <div style="font-size: 1.15rem; line-height: 1.8; color: var(--text-main);">
+                            <p><b>유성관 팀장님, 안녕하십니까.</b></p>
+                            <p>밤 늦은 시간 업무에 노고가 많으십니다. 시스템 백그라운드 스케줄링에 따라 기관의 실적 데이터를 교차 점검하던 중, 팀장님께서 총괄하시는 업무에서 <b>'한국고전영화, 국가 AI 파운데이션 핵심 자원화'</b>라는 매우 훌륭한 경영평가 우수사례(BP) 후보를 발견하여 긴급히 보고드립니다.</p>
+                            
+                            <p>현재 내부 ERP 및 협업툴 데이터에서 파싱된 팀장님의 실적은 다음과 같습니다.</p>
+                            <div style="background: var(--bg-alt); padding: 1.5rem; border-radius: 8px; margin: 1rem 0; border-left: 4px solid var(--point-color-start);">
+                                1. 멀티모달 학습데이터 인프라의 성공적 고도화<br>
+                                2. 한국고전영화 데이터를 민간 AI 생태계에 선제적으로 개방<br>
+                                3. 행정안전부 주관 '국가중점 고가치 데이터' 선정 및 인정 실적
+                            </div>
+
+                            <p>이 세 가지 실적만으로도 이미 타 기관을 압도하는 훌륭한 성과입니다. 다만, 현 정부의 AI 인프라 확충 기조에 비추어 볼 때, 본 사업을 중장기적으로 어떻게 이끌고 가실지(예: 차년도 예산 확보 로드맵 및 중장기 계획)에 대한 <b>문서 한 장만 추가된다면 평가위원들에게 완벽한 서사를 제시할 수 있습니다.</b></p>
+
+                            <p>기관의 전략에 완벽히 부합하는 팀장님의 탁월한 사업 설계 능력이 돋보입니다. 혹시 관련하여 이미 작업해 두신 기획안이 있다면 이 메일의 회신으로 첨부해 주십시오. 제가 남은 마지막 퍼즐을 완벽하게 맞춰놓겠습니다.</p>
+                            
+                            <p>일단 현재까지 확보된 실적 데이터만으로, <b>경영평가 편람 BP 양식(추진배경 - 추진내용 - 추진효과)</b>에 맞추어 초안을 작성해 두었습니다. 제가 작성한 초안을 먼저 검토해 보시겠습니까?</p>
+                        </div>
+
+                        <!-- 액션 버튼 -->
+                        <div style="margin-top: 3rem; display: flex; gap: 1rem;">
+                            <!-- 파란색 버튼 클릭 시 '중간 얼럿창'을 띄움 -->
+                            <button onclick="document.getElementById('intermediate-alert-modal').style.display='flex'" style="padding: 1rem 2rem; background: var(--point-color-start); color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+                                📄 [1/2 페이지] 분량으로 작성 보기
+                            </button>
+                            <button style="padding: 1rem 2rem; background: white; color: var(--text-sub); border: 1px solid var(--border-color); border-radius: 8px; font-size: 1.1rem; font-weight: 700; cursor: pointer;">
+                                📄 [1 페이지] 분량으로 작성 보기
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 추가된 부분: 중간 얼럿창 (1/2페이지 버튼 클릭 시 나타남) -->
+            <div id="intermediate-alert-modal" style="display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 998; justify-content: center; align-items: center;">
+                <div style="background: white; width: 450px; border-radius: 16px; box-shadow: 0 25px 50px rgba(0,0,0,0.25); overflow: hidden; text-align: center; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                    <div style="background: var(--point-color-start); color: white; padding: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <span style="font-size: 1.5rem;">🔔</span>
+                        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700;">시스템 알림</h3>
+                    </div>
+                    <div style="padding: 2.5rem 2rem;">
+                        <p style="font-size: 1.2rem; color: var(--text-main); margin: 0 0 0.5rem 0; font-weight: 600;">경영평가 BP 초안 생성이 완료되었습니다.</p>
+                        <p style="font-size: 0.95rem; color: var(--text-sub); margin: 0;">실제 평가 양식에 맞게 렌더링된 결과를 확인하시겠습니까?</p>
+                    </div>
+                    <div style="padding: 1rem; background: #F8FAFC; border-top: 1px solid var(--border-color); display: flex; justify-content: center;">
+                        <!-- 클릭(또는 엔터) 시 nextAction() 트리거 -> 리포트 모달 띄움 -->
+                        <button onclick="nextAction()" style="width: 100%; padding: 1rem; background: var(--point-color-start); color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+                            렌더링된 보고서 확인하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 숨겨진 모달 창: 1/2페이지 리포트 결과 -->
+            <div id="report-modal" style="display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 999; justify-content: center; align-items: center;">
+                <div style="background: white; width: 1000px; max-height: 90vh; border-radius: 12px; box-shadow: 0 25px 50px rgba(0,0,0,0.3); overflow: hidden; display: flex; flex-direction: column; animation: popIn 0.4s ease-out;">
+                    
+                    <!-- 모달 헤더 -->
+                    <div style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: #F8FAFC;">
+                        <h3 style="margin: 0; font-size: 1.1rem; color: var(--point-color-start); font-weight: 700;">✨ 경영평가 BP 초안 렌더링 완료 (HWP 포맷)</h3>
+                        <button onclick="document.getElementById('report-modal').style.display='none'" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-sub);">✖</button>
+                    </div>
+                    
+                    <!-- 모달 본문 (실제 경평 보고서 양식 렌더링) -->
+                    <div style="padding: 2rem; overflow-y: auto; background: white; font-family: 'Malgun Gothic', '맑은 고딕', serif; color: #000;">
+                        <!-- 렌더링 영역 (A4 용지 느낌) -->
+                        <div style="border: 1px solid #ccc; padding: 2px; box-shadow: 0 0 10px rgba(0,0,0,0.05);">
+                            
+                            <!-- 헤더 타이틀 -->
+                            <div style="background-color: #555; color: white; padding: 6px 10px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                                <span style="background-color: black; color: white; padding: 2px 6px; font-weight: bold; font-size: 0.9rem;">Best Practice</span>
+                                <span style="font-size: 1.1rem; font-weight: bold;">한국고전영화, 국가 AI 파운데이션 핵심 자원화</span>
+                            </div>
+
+                            <!-- 표 시작 -->
+                            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; border: 1px solid #777;">
+                                <!-- 추진 배경 -->
+                                <tr>
+                                    <th style="width: 80px; text-align: center; border-right: 1px solid #777; border-bottom: 1px solid #777; padding: 10px 5px; font-weight: bold; line-height: 1.3;">추진<br>배경</th>
+                                    <td style="padding: 10px; border-bottom: 1px solid #777;">
+                                        <ul style="margin: 0; padding-left: 20px; line-height: 1.6; list-style-type: disc;">
+                                            <li>AI 시대 도래에 따라 한국고전영화가 시대를 반영한 고품질 멀티모달 학습 데이터로서 그 가치가 재조명됨</li>
+                                            <li>단순 디지털화를 넘어 풍부한 맥락 정보를 포함한 '데이터화'를 추진하여, 국가 독자 AI 경쟁력 확보에 기여 필요</li>
+                                        </ul>
+                                    </td>
+                                </tr>
+
+                                <!-- 추진 내용 -->
+                                <tr>
+                                    <th style="text-align: center; border-right: 1px solid #777; border-bottom: 1px solid #777; padding: 10px 5px; font-weight: bold; line-height: 1.3;">추진<br>내용</th>
+                                    <td style="padding: 0; border-bottom: 1px solid #777;">
+                                        <!-- 내부 3단 그리드 -->
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;">
+                                            <div style="border-right: 1px solid #ccc; display: flex; flex-direction: column;">
+                                                <div style="background-color: #888; color: white; text-align: center; padding: 4px; font-weight: bold; border-bottom: 1px solid #ccc;">멀티모달 학습데이터 인프라 고도화</div>
+                                                <div style="padding: 10px; flex-grow: 1;">
+                                                    <ul style="margin: 0; padding-left: 15px; line-height: 1.5; font-size: 0.85rem; list-style-type: disc;">
+                                                        <li style="margin-bottom: 4px;">영상자료아카이브시스템(AMS) 2차 고도화로 영상 장면 단위 데이터 기술 기능 탑재</li>
+                                                        <li style="margin-bottom: 4px;">영상의 시각 정보와 결합된 풍부한 텍스트 맥락 데이터 확보</li>
+                                                        <li>2027년 대국민 서비스 및 데이터 개방을 위한 기반 마련</li>
+                                                    </ul>
+                                                </div>
+                                                <div style="padding: 5px; text-align: center; border-top: 1px dashed #ccc;">
+                                                    <img src="https://placehold.co/250x80/EEEEEE/999999?text=AMS+UI+Mockup" style="max-width: 100%; height: auto; border: 1px solid #eee;">
+                                                    <div style="font-size: 0.8rem; margin-top: 4px;">AMS 영상 장면 데이터 기술 UI</div>
+                                                </div>
+                                            </div>
+
+                                            <div style="border-right: 1px solid #ccc; display: flex; flex-direction: column;">
+                                                <div style="background-color: #888; color: white; text-align: center; padding: 4px; font-weight: bold; border-bottom: 1px solid #ccc;">한국고전영화 데이터 개방</div>
+                                                <div style="padding: 10px; flex-grow: 1;">
+                                                    <ul style="margin: 0; padding-left: 15px; line-height: 1.5; font-size: 0.85rem; list-style-type: disc;">
+                                                        <li style="margin-bottom: 4px;">&lt;자유부인&gt;(1956), &lt;오발탄&gt;(1961) 등 1962년 이전 저작권 만료 고전영화(극영화 포함) 116편 선별</li>
+                                                        <li style="margin-bottom: 4px;">AI 학습에 최적화된 고화질 디지털 복원(메자닌) 원본 제공</li>
+                                                        <li>과기부 '독자 AI 파운데이션 모델' 개발 컨소시엄 시범 지원</li>
+                                                    </ul>
+                                                </div>
+                                                <div style="padding: 5px; text-align: center; border-top: 1px dashed #ccc;">
+                                                    <img src="https://placehold.co/250x80/EEEEEE/999999?text=Classic+Movie+Stills" style="max-width: 100%; height: auto; border: 1px solid #eee;">
+                                                    <div style="font-size: 0.8rem; margin-top: 4px;">&lt;자유부인&gt; &lt;오발탄&gt; 스틸 이미지</div>
+                                                </div>
+                                            </div>
+
+                                            <div style="display: flex; flex-direction: column;">
+                                                <div style="background-color: #888; color: white; text-align: center; padding: 4px; font-weight: bold; border-bottom: 1px solid #ccc;">고가치 데이터 공인</div>
+                                                <div style="padding: 10px; flex-grow: 1;">
+                                                    <ul style="margin: 0; padding-left: 15px; line-height: 1.5; font-size: 0.85rem; list-style-type: disc;">
+                                                        <li style="margin-bottom: 4px;">행안부 '분야별 AI·고가치 공공데이터 TOP 100'에 한국영화 멀티모달 데이터 선정</li>
+                                                        <li style="margin-bottom: 4px;">'한국영화 멀티모달 데이터'의 AI 학습용 데이터 가치 입증</li>
+                                                        <li>단순 보존을 넘어 산업적 활용이 가능한 데이터화 모델 제시</li>
+                                                    </ul>
+                                                </div>
+                                                <div style="padding: 5px; text-align: center; border-top: 1px dashed #ccc;">
+                                                    <img src="https://placehold.co/250x80/EEEEEE/999999?text=Press+Release" style="max-width: 100%; height: auto; border: 1px solid #eee;">
+                                                    <div style="font-size: 0.8rem; margin-top: 4px;">행정안전부 관련 보도자료</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- 추진 효과 -->
+                                <tr>
+                                    <th style="text-align: center; border-right: 1px solid #777; padding: 10px 5px; font-weight: bold; line-height: 1.3;">추진<br>효과</th>
+                                    <td style="padding: 10px;">
+                                        <ul style="margin: 0; padding-left: 20px; line-height: 1.6; list-style-type: disc; font-weight: bold;">
+                                            <li style="margin-bottom: 4px;">저작권이 만료된 한국고전영화를 고부가가치 AI 학습용 자원으로 전환하여, 국가적 과제인 AI 대전환(AX) 및 데이터 산업 생태계 활성화에 실질적으로 기여</li>
+                                            <li>고가치 공공데이터 선정 및 시범 사업의 성공적 수행을 통해, 향후 기관의 중장기 전략과제인 'AX 기반 디지털 운영체계 구축' 실현을 위한 선도적 기반 확립</li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div> <!-- 렌더링 영역 끝 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 23 : 최종 결론 (The Ultimate Value) -->
+        <section class="slide" id="slide-23" style="background: linear-gradient(135deg, var(--point-color-start), var(--text-main)); color: white;">
+            <div class="slide-content" style="max-width: 1200px; text-align: center;">
+                <h2 class="step" style="font-size: 3.5rem; font-weight: 900; margin-bottom: 2rem; letter-spacing: -2px; text-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                    본질은 <span style="color: #60A5FA;">보고서</span>가 아니라 <span style="color: #34D399;">'경영'</span>입니다.
+                </h2>
+                
+                <div class="step" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); padding: 3rem; border-radius: 24px; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 20px 50px rgba(0,0,0,0.2); text-align: left;">
+                    <p style="font-size: 1.5rem; line-height: 1.8; margin-bottom: 1.5rem; word-break: keep-all;">
+                        AI가 보고서를 써준다는 것은 결코 <b>'도덕적 해이'</b>가 아닙니다.<br>
+                        보고서는 단지 <span style="font-weight: 700; color: #93C5FD;">"우리가 국민을 위해 경영과 사업을 얼마나 잘 수행했는가"</span>를 증명하는 도구일 뿐입니다.
+                    </p>
+                    <p style="font-size: 1.5rem; line-height: 1.8; margin-bottom: 1.5rem; word-break: keep-all;">
+                        이 에이전틱 AI는 공공기관이 <b>제대로 된 경영</b>을 할 수 있도록 전략을 제안하고 코칭합니다.<br>
+                        그리고 그 훌륭한 경영의 결과를 최적의 포맷으로 <b>자동 번역(작성)</b>해 줍니다.
+                    </p>
+                    <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                        <h3 style="font-size: 2rem; font-weight: 800; letter-spacing: -1px; margin: 0; color: #FCD34D;">
+                            "불필요한 행정 소모를 줄여,<br>국민의 삶을 혁신하는 본연의 임무로 돌아가게 합니다."
+                        </h3>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 슬라이드 24 : 크레딧 (엔딩) -->
+        <section class="slide" id="slide-24" style="background-color: #000000; color: white;">
+            <div class="slide-content" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; overflow: hidden;">
+                
+                <!-- AeG 로고 또는 타이틀 -->
+                <div class="step" style="margin-bottom: 4rem; text-align: center;">
+                    <h2 style="font-size: 2rem; font-weight: 300; letter-spacing: 5px; color: #94A3B8; margin: 0 0 1rem 0;">AeG 48기 2조</h2>
+                    <h1 style="font-size: 3rem; font-weight: 800; letter-spacing: -1px; margin: 0; background: linear-gradient(90deg, #60A5FA, #34D399); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">보고서를 넘어, 경영을 코칭하다</h1>
+                </div>
+
+                <!-- 크레딧 롤 애니메이션 컨테이너 -->
+                <div class="step" style="width: 100%; max-width: 800px;">
+                    <div style="display: flex; flex-direction: column; gap: 2.5rem;">
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 2rem;">
+                            <div style="font-size: 2.2rem; font-weight: 800; width: 150px; text-align: right;">김**</div>
+                            <div style="font-size: 1.8rem; font-weight: 300; color: #CBD5E1; width: 450px; text-align: left;">성평등가족부 청소년활동진흥과 서기관</div>
+                        </div>
+
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 2rem;">
+                            <div style="font-size: 2.2rem; font-weight: 800; width: 150px; text-align: right;">김**</div>
+                            <div style="font-size: 1.8rem; font-weight: 300; color: #CBD5E1; width: 450px; text-align: left;">한국표준협회 품질혁신센터장</div>
+                        </div>
+
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 2rem;">
+                            <div style="font-size: 2.2rem; font-weight: 800; width: 150px; text-align: right;">박**</div>
+                            <div style="font-size: 1.8rem; font-weight: 300; color: #CBD5E1; width: 450px; text-align: left;">서울특별시 강남구청 주차관리과장</div>
+                        </div>
+
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 2rem;">
+                            <div style="font-size: 2.2rem; font-weight: 800; width: 150px; text-align: right;">이**</div>
+                            <div style="font-size: 1.8rem; font-weight: 300; color: #CBD5E1; width: 450px; text-align: left;">질병관리청 결핵정책과장</div>
+                        </div>
+
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 2rem;">
+                            <div style="font-size: 2.2rem; font-weight: 800; width: 150px; text-align: right;">유성관</div>
+                            <div style="font-size: 1.8rem; font-weight: 300; color: #CBD5E1; width: 450px; text-align: left;">한국영상자료원 정보자원팀장</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step" style="position: absolute; bottom: 3rem; font-size: 1.2rem; color: #64748B; letter-spacing: 2px;">
+                    THANK YOU FOR LISTENING
+                </div>
+            </div>
+        </section>		
+
+        <style>
+            @keyframes popIn {
+                0% { opacity: 0; transform: scale(0.8); }
+                100% { opacity: 1; transform: scale(1); }
+            }
+        </style>		
+
+        <div class="nav-hint">Press [Enter] or [→] to continue</div>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        let currentSlideIdx = 0;
+
+        function updateSlide() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlideIdx) {
+                    slide.classList.add('active');
+                    // 현재 슬라이드의 첫 번째 스텝들을 활성화
+                    const steps = slide.querySelectorAll('.step');
+                    if(steps.length > 0 && !steps[0].classList.contains('active')) {
+                        steps[0].classList.add('active');
+                    }
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+        }
+
+        function nextAction() {
+            // 특수 모달창 제어 로직 인터셉트 (슬라이드 22 내부)
+            const intermediateModal = document.getElementById('intermediate-alert-modal');
+            const reportModal = document.getElementById('report-modal');
+
+            // 1. 렌더링 완료 얼럿창이 떠있을 때 -> 엔터 치면 리포트 모달 띄움
+            if (intermediateModal && intermediateModal.style.display === 'flex') {
+                intermediateModal.style.display = 'none';
+                if(reportModal) reportModal.style.display = 'flex';
+                return;
+            }
+
+            // 2. 리포트 모달이 떠있을 때 -> 엔터 치면 모달 닫고 다음 슬라이드(최종 결론)로 이동
+            if (reportModal && reportModal.style.display === 'flex') {
+                reportModal.style.display = 'none';
+                if (currentSlideIdx < slides.length - 1) {
+                    currentSlideIdx++;
+                    updateSlide();
+                }
+                return;
+            }
+
+            // 일반적인 슬라이드 전환 로직
+            const currentSlide = slides[currentSlideIdx];
+            const inactiveSteps = currentSlide.querySelectorAll('.step:not(.active)');
+
+            // 1. 현재 슬라이드에 남은 애니메이션(스텝)이 있다면 하나씩 켬
+            if (inactiveSteps.length > 0) {
+                inactiveSteps[0].classList.add('active');
+            } 
+            // 2. 남은 스텝이 없다면 다음 슬라이드로 이동
+            else if (currentSlideIdx < slides.length - 1) {
+                currentSlideIdx++;
+                updateSlide();
+            }
+        }
+
+        function prevAction() {
+            // 모달창 제어 역방향 로직
+            const intermediateModal = document.getElementById('intermediate-alert-modal');
+            const reportModal = document.getElementById('report-modal');
+
+            if (reportModal && reportModal.style.display === 'flex') {
+                reportModal.style.display = 'none';
+                if(intermediateModal) intermediateModal.style.display = 'flex';
+                return;
+            }
+
+            if (intermediateModal && intermediateModal.style.display === 'flex') {
+                intermediateModal.style.display = 'none';
+                return;
+            }
+
+            const currentSlide = slides[currentSlideIdx];
+            const activeSteps = currentSlide.querySelectorAll('.step.active');
+
+            // 1. 현재 슬라이드에서 활성화된 스텝을 하나씩 끔 (첫 번째 요소는 남김)
+            if (activeSteps.length > 1) {
+                activeSteps[activeSteps.length - 1].classList.remove('active');
+            } 
+            // 2. 끌 스텝이 없다면 이전 슬라이드로 이동
+            else if (currentSlideIdx > 0) {
+                // 이전 슬라이드로 가기 전, 현재 슬라이드의 스텝 초기화
+                const allSteps = currentSlide.querySelectorAll('.step');
+                allSteps.forEach(s => s.classList.remove('active'));
+                
+                currentSlideIdx--;
+                updateSlide();
+            }
+        }
+
+        // 키보드 이벤트 리스너
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+                nextAction();
+            } else if (e.key === 'ArrowLeft') {
+                prevAction();
+            }
+        });
+
+        // 모바일/마우스 클릭(터치) 리스너 (화면 오른쪽 터치: 다음, 왼쪽 터치: 이전)
+        document.addEventListener('click', (e) => {
+            // 버튼(파란색 클릭 버튼 등)을 직접 클릭했을 때는 전역 슬라이드 넘김 이벤트 무시
+            if(e.target.closest('button')) return;
+
+            // 우클릭 방지
+            if(e.button === 2) return;
+            
+            const screenWidth = window.innerWidth;
+            if (e.clientX > screenWidth / 3) {
+                nextAction();
+            } else {
+                prevAction();
+            }
+        });
+
+        // 초기화
+        updateSlide();
+    </script>
+</body>
+</html>

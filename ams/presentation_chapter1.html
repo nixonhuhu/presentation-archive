@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정보와 자료 노드 - 다이나믹 캐스케이딩 (Chapter 1)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            flex-direction: column;
+            transition: opacity 0.5s ease;
+        }
+
+        .layout-container {
+            display: flex;
+            gap: 150px;
+            align-items: flex-start;
+            position: relative;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* 각 열(정보/자료) 영역 */
+        .column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 420px;
+            position: relative;
+        }
+
+        /* 메인 노드 공통 */
+        .node-main {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 42px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 20;
+            transition: background-color 0.8s ease, box-shadow 0.8s ease, transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* 메인 노드 - 정보 */
+        .main-info {
+            width: 220px;
+            height: 220px;
+            background-color: #4361EE; 
+            border-radius: 50%;
+            box-shadow: 0 20px 40px rgba(67, 97, 238, 0.3);
+        }
+
+        /* 메인 노드 - 자료 */
+        .main-data {
+            width: 220px;
+            height: 220px;
+            background-color: #FF5154; 
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(255, 81, 84, 0.3);
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* 서브 노드들 감싸는 영역 */
+        .children-container {
+            margin-top: -60px;
+            padding-top: 100px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            width: 100%;
+        }
+
+        /* 자식 노드 공통 */
+        .node-child {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+            text-align: center;
+            word-break: keep-all;
+            padding: 5px;
+            box-sizing: border-box;
+            line-height: 1.3;
+            
+            opacity: 0;
+            transform: translateY(-100px) scale(0);
+        }
+
+        /* 자식 노드 - 정보 */
+        .child-info {
+            width: 100px;
+            height: 100px;
+            background-color: #4361EE;
+            border-radius: 50%;
+            box-shadow: 0 10px 20px rgba(67, 97, 238, 0.2);
+            /* 자식 노드는 컬러 변경 대상에서 제외 (기존 블루 유지) */
+            transition: transform 0.3s ease;
+        }
+
+        /* 자식 노드 - 자료 */
+        .child-data {
+            width: 100px;
+            height: 100px;
+            background-color: #FF5154;
+            border-radius: 25px;
+            box-shadow: 0 10px 20px rgba(255, 81, 84, 0.2);
+        }
+
+        /* 쏟아지는 애니메이션 */
+        @keyframes pourDown {
+            0% {
+                opacity: 0;
+                transform: translateY(-100px) scale(0.2);
+            }
+            50% {
+                opacity: 1;
+                transform: translateY(20px) scale(1.05);
+            }
+            75% {
+                transform: translateY(-5px) scale(0.98);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        body[class*="step-"] .node-child {
+            animation: pourDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        body[class*="step-"] .main-info, body[class*="step-"] .main-data {
+            transform: scale(1.05);
+        }
+
+        /* SVG 화살표 캔버스 */
+        #arrow-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+            transition: opacity 0.6s ease;
+        }
+
+        /* Step 4: 화살표 사라짐 */
+        body.step-4 #arrow-canvas,
+        body.step-5 #arrow-canvas,
+        body.step-6 #arrow-canvas,
+        body.step-7 #arrow-canvas,
+        body.step-8 #arrow-canvas {
+            opacity: 0 !important;
+        }
+
+        /* Step 5: 메인 '정보' 노드만 컬러 변경 ('전거' 블루) */
+        body.step-5 .main-info, body.step-6 .main-info, body.step-7 .main-info {
+            background-color: #2980B9; 
+            box-shadow: 0 20px 40px rgba(41, 128, 185, 0.3);
+        }
+        /* (child-info는 컬러를 변경하지 않고 #4361EE 유지) */
+
+        /* Step 6: 정의 박스 */
+        .def-box {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            margin-top: 30px;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            border-left: 6px solid #2980B9;
+            box-sizing: border-box;
+            
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+        }
+        body.step-6 .def-box, body.step-7 .def-box {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .def-title {
+            font-size: 26px;
+            color: #2980B9;
+            font-weight: 800;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .def-text {
+            font-size: 17px;
+            color: #444;
+            line-height: 1.6;
+            word-break: keep-all;
+            margin: 0;
+        }
+        .def-text strong {
+            color: #2c3e50;
+        }
+        .highlight-blue {
+            color: #2980B9;
+            font-weight: 800;
+            font-size: 18px;
+        }
+
+        /* Step 7: AS-IS 박스 (좌측) */
+        .asis-box {
+            position: absolute;
+            right: 100%;
+            top: 20px;
+            margin-right: 40px;
+            width: 300px;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            border-left: 6px solid #e74c3c;
+            box-sizing: border-box;
+            
+            opacity: 0;
+            transform: translateX(40px);
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+        }
+        body.step-7 .asis-box {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+        .asis-tag {
+            display: inline-block;
+            background: #e74c3c;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+        .asis-text {
+            font-size: 16px;
+            color: #444;
+            line-height: 1.6;
+            word-break: keep-all;
+            margin: 0;
+        }
+        .asis-text strong {
+            color: #e74c3c;
+            font-weight: 700;
+        }
+
+        /* Step 7: 기타정보 서브 노드 (행사, 사건, 장소, 기타) */
+        .sub-children-container {
+            position: absolute;
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-right: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            pointer-events: none;
+            width: max-content;
+        }
+        .node-sub-child {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 55px;
+            height: 55px;
+            background-color: #4361EE; /* 기존 정보 블루 유지 */
+            border-radius: 50%;
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            box-shadow: 0 8px 16px rgba(67, 97, 238, 0.2);
+            
+            opacity: 0;
+            transform: translateX(30px) scale(0.5);
+        }
+
+        @keyframes popOutLeft {
+            0% { opacity: 0; transform: translateX(30px) scale(0.5); }
+            60% { opacity: 1; transform: translateX(-10px) scale(1.1); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        body.step-7 .node-sub-child {
+            animation: popOutLeft 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        /* Step 8: 사사삭 사라지는 애니메이션 */
+        body.step-8 .layout-container {
+            transform: scale(0.8) translateY(-50px);
+            opacity: 0;
+            filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+
+    <svg id="arrow-canvas">
+        <defs>
+            <marker id="arrowhead-valid" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#bdc3c7" />
+            </marker>
+            <marker id="arrowhead-invalid" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#e74c3c" />
+            </marker>
+        </defs>
+    </svg>
+
+    <div class="layout-container" id="main-layout">
+        
+        <div class="column">
+            <div class="asis-box">
+                <span class="asis-tag">AS-IS (현재)</span>
+                <p class="asis-text">
+                    현재 AMS에서는 <strong>'전거'</strong>라는 개념이 희박함.<br><br>
+                    이에 따라 자료의 연계, 메타데이터, 기술 규칙 등이 <strong>유형별로 상이하게 적용</strong>되고 있는 한계가 있음.
+                </p>
+            </div>
+
+            <div class="node-main main-info" id="main-info">
+                <span id="main-info-text" style="transition: opacity 0.3s ease;">정보</span>
+            </div>
+            
+            <div class="children-container" id="info-children">
+                <div class="node-child child-info" id="info-1">영화</div>
+                <div class="node-child child-info" id="info-2">영화인</div>
+                <div class="node-child child-info" id="info-3">영화제</div>
+                
+                <div class="node-child child-info" id="info-4" style="position: relative;">
+                    <span>기타정보</span>
+                    <div class="sub-children-container">
+                        <div class="node-sub-child">행사</div>
+                        <div class="node-sub-child">사건</div>
+                        <div class="node-sub-child">장소</div>
+                        <div class="node-sub-child">기타</div>
+                    </div>
+                </div>
+                
+                <div class="node-child child-info" id="info-5">캐릭터</div>
+            </div>
+            
+            <div class="def-box">
+                <div class="def-title">전거란?</div>
+                <p class="def-text">
+                    저자명, 단체명 등 다양한 정보 자원의 명칭을 일관되게 통제하기 위한 <strong>식별 정보</strong>임.<br><br>
+                    전거(정보값)를 통제·관리함으로써, 우리 원의 수많은 영상자료에 대한 <span class="highlight-blue">명확한 척추</span>가 마련됨.
+                </p>
+            </div>
+        </div>
+
+        <div class="column">
+            <div class="node-main main-data" id="main-data">자료</div>
+            <div class="children-container" id="data-children">
+                <div class="node-child child-data" id="data-1">필름</div>
+                <div class="node-child child-data" id="data-2">비디오</div>
+                <div class="node-child child-data" id="data-3">D시네마</div>
+                <div class="node-child child-data" id="data-4">동영상</div>
+                <div class="node-child child-data" id="data-5">포스터</div>
+                <div class="node-child child-data" id="data-6">스틸</div>
+                <div class="node-child child-data" id="data-7">스틸필름</div>
+                <div class="node-child child-data" id="data-8">전단</div>
+                <div class="node-child child-data" id="data-9">시나리오<br>/콘티</div>
+                <div class="node-child child-data" id="data-10">보도자료...</div> 
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const infoChildren = document.querySelectorAll('#info-children > .node-child');
+        infoChildren.forEach((el, index) => { el.style.animationDelay = (index * 0.1) + 's'; });
+
+        const dataChildren = document.querySelectorAll('#data-children > .node-child');
+        dataChildren.forEach((el, index) => { el.style.animationDelay = (index * 0.06) + 's'; });
+
+        const subChildren = document.querySelectorAll('.node-sub-child');
+        subChildren.forEach((el, index) => { el.style.animationDelay = (index * 0.08) + 's'; });
+
+        const connectionsStep2 = [
+            { from: 'main-info', to: 'main-data', valid: true, curve: 0 },
+            { from: 'info-1', to: 'data-1', valid: true, curve: -20 },
+            { from: 'info-1', to: 'data-4', valid: true, curve: 30 },
+            { from: 'info-2', to: 'data-6', valid: true, curve: 0 },
+            { from: 'data-8', to: 'info-4', valid: true, curve: 40 },
+            { from: 'info-3', to: 'data-4', valid: false, curve: -40 }, 
+            { from: 'info-5', to: 'data-10', valid: false, curve: 0 },  
+        ];
+
+        const connectionsStep3 = [
+            { from: 'info-1', to: 'info-2', valid: false, curve: 150 },
+            { from: 'info-1', to: 'info-4', valid: false, curve: 250 },
+            { from: 'data-1', to: 'data-6', valid: false, curve: -280 },
+            { from: 'data-7', to: 'data-9', valid: false, curve: -150 }
+        ];
+
+        let currentStep = 0;
+
+        function drawConnections(connectionArray) {
+            const canvas = document.getElementById('arrow-canvas');
+            connectionArray.forEach((conn, index) => {
+                const el1 = document.getElementById(conn.from);
+                const el2 = document.getElementById(conn.to);
+                if(!el1 || !el2) return;
+
+                const rect1 = el1.getBoundingClientRect();
+                const rect2 = el2.getBoundingClientRect();
+
+                const x1 = rect1.left + rect1.width / 2;
+                const y1 = rect1.top + rect1.height / 2;
+                const x2 = rect2.left + rect2.width / 2;
+                const y2 = rect2.top + rect2.height / 2;
+
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+                
+                const dX = x2 - x1;
+                const dY = y2 - y1;
+                const len = Math.sqrt(dX*dX + dY*dY);
+                const normX = -dY / len;
+                const normY = dX / len;
+                
+                const cpX = midX + normX * conn.curve;
+                const cpY = midY + normY * conn.curve;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} Q ${cpX} ${cpY} ${x2} ${y2}`);
+                path.setAttribute('stroke', conn.valid ? '#bdc3c7' : '#e74c3c');
+                path.setAttribute('stroke-width', '4');
+                path.setAttribute('fill', 'none');
+                path.setAttribute('marker-end', `url(#${conn.valid ? 'arrowhead-valid' : 'arrowhead-invalid'})`);
+                canvas.appendChild(path);
+
+                const pathLength = path.getTotalLength();
+                path.style.strokeDasharray = pathLength;
+                path.style.strokeDashoffset = pathLength;
+                
+                setTimeout(() => {
+                    path.style.transition = 'stroke-dashoffset 0.8s ease-in-out';
+                    path.style.strokeDashoffset = '0';
+                }, index * 150);
+
+                if (!conn.valid) {
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    g.style.opacity = '0';
+                    g.style.transition = 'opacity 0.4s ease-in';
+                    
+                    const bx = 0.25*x1 + 0.5*cpX + 0.25*x2;
+                    const by = 0.25*y1 + 0.5*cpY + 0.25*y2;
+
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', bx);
+                    circle.setAttribute('cy', by);
+                    circle.setAttribute('r', '14');
+                    circle.setAttribute('fill', '#e74c3c');
+                    circle.setAttribute('stroke', '#fafafa');
+                    circle.setAttribute('stroke-width', '2');
+                    
+                    const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    line1.setAttribute('d', `M ${bx-5} ${by-5} L ${bx+5} ${by+5}`);
+                    line1.setAttribute('stroke', '#fafafa');
+                    line1.setAttribute('stroke-width', '3');
+                    line1.setAttribute('stroke-linecap', 'round');
+
+                    const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    line2.setAttribute('d', `M ${bx-5} ${by+5} L ${bx+5} ${by-5}`);
+                    line2.setAttribute('stroke', '#fafafa');
+                    line2.setAttribute('stroke-width', '3');
+                    line2.setAttribute('stroke-linecap', 'round');
+
+                    g.appendChild(circle);
+                    g.appendChild(line1);
+                    g.appendChild(line2);
+                    canvas.appendChild(g);
+
+                    setTimeout(() => { g.style.opacity = '1'; }, (index * 150) + 800);
+                }
+            });
+        }
+
+        function handleNextStep() {
+            if (currentStep === 0) { document.body.classList.add('step-1'); currentStep = 1; } 
+            else if (currentStep === 1) { document.body.classList.add('step-2'); drawConnections(connectionsStep2); currentStep = 2; }
+            else if (currentStep === 2) { document.body.classList.add('step-3'); drawConnections(connectionsStep3); currentStep = 3; }
+            else if (currentStep === 3) { document.body.classList.add('step-4'); currentStep = 4; }
+            else if (currentStep === 4) {
+                document.body.classList.add('step-5');
+                const mainText = document.getElementById('main-info-text');
+                mainText.style.opacity = '0';
+                setTimeout(() => {
+                    mainText.innerText = '전거';
+                    mainText.style.opacity = '1';
+                }, 300);
+                currentStep = 5;
+            }
+            else if (currentStep === 5) { document.body.classList.add('step-6'); currentStep = 6; }
+            else if (currentStep === 6) { document.body.classList.add('step-7'); currentStep = 7; }
+            else if (currentStep === 7) {
+                // Step 8: 사사삭 사라지는 액션 및 페이지 이동
+                document.body.classList.add('step-8');
+                currentStep = 8;
+                setTimeout(() => {
+                    window.location.href = 'presentation_chapter2.html';
+                }, 800);
+            }
+        }
+
+        function handlePrevStep() {
+            const canvas = document.getElementById('arrow-canvas');
+            if (currentStep === 0) {
+                window.location.href = 'presentation_chapter0.html#last';
+                return;
+            }
+            // step-5 되감기 시 텍스트 '전거' -> '정보' 복원
+            if (currentStep === 5) {
+                const mainText = document.getElementById('main-info-text');
+                if (mainText) { mainText.style.opacity = '0'; setTimeout(() => { mainText.innerText = '정보'; mainText.style.opacity = '1'; }, 200); }
+            }
+            // step-2/3 되감기 시 그려진 연결선 제거
+            if ((currentStep === 2 || currentStep === 3) && canvas) {
+                canvas.innerHTML = '';
+                // step-3에서 2로 갈 땐 step-2 연결선을 다시 그림
+                if (currentStep === 3) { setTimeout(() => drawConnections(connectionsStep2), 50); }
+            }
+            document.body.classList.remove('step-' + currentStep);
+            currentStep--;
+        }
+
+        window.addEventListener('click', handleNextStep);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { handleNextStep(); }
+            else if (e.key === 'ArrowLeft') { handlePrevStep(); }
+        });
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-7) 완전 상태로 세팅
+        if (location.hash === '#last') {
+            for (let s = 1; s <= 7; s++) document.body.classList.add('step-' + s);
+            currentStep = 7;
+            const mainText = document.getElementById('main-info-text');
+            if (mainText) mainText.innerText = '전거';
+            // 연결선은 레이아웃/트랜지션 안정 후 그림
+            setTimeout(() => {
+                drawConnections(connectionsStep2);
+                drawConnections(connectionsStep3);
+            }, 700);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자료 분류 체계의 개선 (Chapter 7)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .main-layout {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 6vw;
+            box-sizing: border-box;
+            gap: 60px;
+        }
+
+        /* 좌측: 내비게이션 & 타이틀 영역 */
+        .left-pane {
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            position: relative;
+            z-index: 20;
+        }
+
+        .main-title {
+            font-size: 42px;
+            font-weight: 900;
+            color: #2c3e50;
+            line-height: 1.25;
+            letter-spacing: -1.5px;
+            word-break: keep-all;
+            margin-bottom: 15px;
+        }
+
+        .sub-title {
+            font-size: 18px;
+            color: #7f8c8d;
+            font-weight: 500;
+            line-height: 1.5;
+            margin-bottom: 50px;
+            word-break: keep-all;
+        }
+
+        .sub-title strong {
+            color: #FF5154;
+            font-weight: 800;
+        }
+
+        /* 스텝 인디케이터 (메뉴) */
+        .step-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+        }
+
+        .step-menu::before {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 10px;
+            bottom: 10px;
+            width: 2px;
+            background-color: #ecf0f1;
+            z-index: 1;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 22px;
+            font-weight: 700;
+            color: #bdc3c7;
+            transition: all 0.4s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-item .dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #ecf0f1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            color: white;
+            transition: all 0.4s ease;
+        }
+
+        /* 활성화된 스텝 스타일 */
+        body.step-1 .step-item[data-step="1"],
+        body.step-2 .step-item[data-step="2"],
+        body.step-3 .step-item[data-step="3"],
+        body.step-4 .step-item[data-step="4"] {
+            color: #FF5154;
+            transform: translateX(10px);
+            font-size: 26px;
+            font-weight: 900;
+        }
+
+        body.step-1 .step-item[data-step="1"] .dot,
+        body.step-2 .step-item[data-step="2"] .dot,
+        body.step-3 .step-item[data-step="3"] .dot,
+        body.step-4 .step-item[data-step="4"] .dot {
+            background-color: #FF5154;
+            box-shadow: 0 0 15px rgba(255, 81, 84, 0.4);
+            transform: scale(1.2);
+        }
+
+        /* 우측: 컨텐츠 뷰 영역 */
+        .right-pane {
+            flex: 1;
+            height: 600px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .content-card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.06);
+            padding: 50px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(40px) scale(0.95);
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            border-top: 8px solid #FF5154;
+        }
+
+        /* 각 스텝별 카드 활성화 */
+        body.step-1 #card-1,
+        body.step-2 #card-2,
+        body.step-3 #card-3,
+        body.step-4 #card-4 {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        /* 카드 내부 스타일 */
+        .card-header {
+            margin-bottom: 30px;
+        }
+        
+        .card-title {
+            font-size: 32px;
+            font-weight: 900;
+            color: #FF5154;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-desc {
+            font-size: 18px;
+            color: #34495e;
+            line-height: 1.6;
+            word-break: keep-all;
+            background: #fff5f5;
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid #ffecec;
+            font-weight: 500;
+        }
+
+        .card-desc strong {
+            color: #FF5154;
+            font-weight: 800;
+        }
+
+        .card-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding-top: 10px;
+        }
+
+        /* 예시 다이어그램 공통 */
+        .diagram-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            width: 100%;
+        }
+
+        .d-box {
+            background: #ffffff;
+            border: 2px solid #bdc3c7;
+            border-radius: 12px;
+            padding: 20px 30px;
+            font-size: 20px;
+            font-weight: 800;
+            color: #2c3e50;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            width: 80%; /* 꽉 찬 느낌 */
+        }
+
+        .d-box.primary {
+            border-color: #FF5154;
+            background: #FF5154;
+            color: white;
+            box-shadow: 0 8px 20px rgba(255, 81, 84, 0.3);
+        }
+
+        .d-arrow {
+            font-size: 28px;
+            color: #bdc3c7;
+        }
+
+        .d-row {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            width: 90%; /* 꽉 찬 느낌 */
+        }
+
+        /* 구성품 다이어그램 */
+        .component-item {
+            flex: 1;
+            background: #fffcfc;
+            border: 2px dashed #e67e22;
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 5px 15px rgba(230, 126, 34, 0.05);
+        }
+        .component-item .name { font-size: 20px; font-weight: 800; color: #d35400; }
+        .component-item .meta { font-size: 14px; font-weight: 600; color: #57606f; background: white; padding: 6px 12px; border-radius: 8px; width: 100%; text-align: center; box-sizing: border-box;}
+
+        /* 그룹 다이어그램 */
+        .group-container {
+            border: 3px dashed #FF5154;
+            border-radius: 16px;
+            padding: 40px 30px 30px;
+            position: relative;
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            background: #fffcfc;
+            width: 90%;
+        }
+        .group-label {
+            position: absolute;
+            top: -16px;
+            left: 30px;
+            background: #FF5154;
+            color: white;
+            padding: 6px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 800;
+        }
+        .group-item {
+            flex: 1;
+            background: white;
+            border: 2px solid #ffcccc;
+            padding: 20px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 18px;
+            color: #c0392b;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(255, 81, 84, 0.05);
+        }
+
+        /* 시리즈 다이어그램 (가로형 배치) */
+        .series-stack {
+            display: flex;
+            flex-direction: row; /* 가로 배치로 변경 */
+            gap: 15px; 
+            align-items: center;
+            justify-content: center;
+            width: 100%; 
+        }
+        .series-item {
+            flex: 1;
+            background: #fffcfc;
+            border: 3px solid #FF5154;
+            padding: 20px 10px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 18px;
+            color: #c0392b;
+            box-shadow: 0 5px 15px rgba(255, 81, 84, 0.1);
+            text-align: center;
+        }
+
+        /* 컬렉션 다이어그램 */
+        .collection-grid {
+            display: flex;
+            flex-direction: column; /* 1열 세로 배치로 꽉 찬 느낌 */
+            gap: 18px;
+            width: 90%;
+        }
+        .col-card {
+            background: #fffcfc;
+            border-left: 8px solid #FF5154;
+            padding: 22px 25px;
+            border-radius: 16px;
+            font-size: 22px;
+            font-weight: 800;
+            color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 6px 15px rgba(255, 81, 84, 0.08);
+        }
+        .col-card span { font-size: 15px; font-weight: 600; color: #57606f; line-height: 1.5; }
+
+        /* 화면 페이드 아웃 */
+        body.fade-out {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+    </style>
+</head>
+<body class="step-1">
+
+    <div class="main-layout">
+        
+        <!-- 좌측: 네비게이션 메뉴 -->
+        <div class="left-pane">
+            <div class="main-title">다양한 자료 형태를<br>담아내는 새로운 개념</div>
+            <div class="sub-title">수집되는 자료의 <strong>다양한 형태와 속성</strong>을<br>완벽히 기술하기 위한 <strong>4가지 개념 도입</strong></div>
+
+            <div class="step-menu">
+                <div class="step-item" data-step="1"><div class="dot">1</div>구성품 (Component)</div>
+                <div class="step-item" data-step="2"><div class="dot">2</div>그룹 (Group)</div>
+                <div class="step-item" data-step="3"><div class="dot">3</div>시리즈 (Series)</div>
+                <div class="step-item" data-step="4"><div class="dot">4</div>컬렉션 (Collection)</div>
+            </div>
+        </div>
+
+        <!-- 우측: 컨텐츠 영역 (4장의 카드) -->
+        <div class="right-pane">
+            
+            <!-- Card 1: 구성품 -->
+            <div class="content-card" id="card-1">
+                <div class="card-header">
+                    <div class="card-title">🧩 구성품 (Component)</div>
+                    <div class="card-desc">
+                        주로 <strong>박물류, 문헌, 사운드</strong> 유형에 적용<br>
+                        세트로 묶인 단일 자료의 세부 구성 요소를 분리하여 각각의 크기, 무게, 재질 등 <strong>개별 기술 가능</strong>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="diagram-area">
+                        <div class="d-box primary">자료 1점 : &lt;폭싹 속았수다&gt; 양관식(박보검) 교복 세트</div>
+                        <div class="d-arrow">⬇</div>
+                        <div class="d-row">
+                            <div class="component-item">
+                                <div class="name">상의</div>
+                                <div class="meta">크기 기술</div>
+                                <div class="meta">재질 기술</div>
+                            </div>
+                            <div class="component-item">
+                                <div class="name">하의</div>
+                                <div class="meta">크기 기술</div>
+                                <div class="meta">재질 기술</div>
+                            </div>
+                            <div class="component-item">
+                                <div class="name">모자</div>
+                                <div class="meta">크기 기술</div>
+                                <div class="meta">재질 기술</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: 그룹 -->
+            <div class="content-card" id="card-2">
+                <div class="card-header">
+                    <div class="card-title">📁 그룹 (Group)</div>
+                    <div class="card-desc">
+                        자료의 <strong>입수 당시 원질서와 묶음(물성)</strong> 표현<br>
+                        카탈로깅 중 해체되더라도 <strong>원본 형태('앨범', '파일철' 등)를 기록</strong>하고 연관 자료를 하나로 묶음
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="diagram-area">
+                        <!-- 원질서 -->
+                        <div class="d-box" style="background:#fdf2e9; border:2px dashed #e67e22; color:#d35400;">[원질서] 입수 당시의 앨범 1권</div>
+                        <div class="d-arrow" style="font-size:18px; font-weight:700;">카탈로깅 및 해체 작업 ➔ 개별 자료 등록</div>
+                        
+                        <!-- 해체 후 그룹화 -->
+                        <div class="group-container">
+                            <div class="group-label">그룹: 앨범 A</div>
+                            <div class="group-item">사진 1 (자료)</div>
+                            <div class="group-item">사진 2 (자료)</div>
+                            <div class="group-item">사진 3 (자료)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: 시리즈 -->
+            <div class="content-card" id="card-3">
+                <div class="card-header">
+                    <div class="card-title">📚 시리즈 (Series)</div>
+                    <div class="card-desc">
+                        정기적/연속적으로 발행되는 <strong>형식, 주제가 유사한 자료의 집합</strong><br>
+                        연속간행물, 총서(도서), 비디오 컬렉션 등을 묶어 <strong>계층적으로 관리</strong>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="diagram-area">
+                        <div class="d-box primary">시리즈 : 엑스파일 (The X-Files) DVD 모음</div>
+                        <div class="d-arrow">⬇</div>
+                        <div class="series-stack">
+                            <div class="series-item">시즌 1<br><span style="font-size:14px; font-weight:600;">(비디오)</span></div>
+                            <div class="series-item">시즌 2<br><span style="font-size:14px; font-weight:600;">(비디오)</span></div>
+                            <div class="series-item">시즌 3<br><span style="font-size:14px; font-weight:600;">(비디오)</span></div>
+                            <div class="series-item">...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: 컬렉션 -->
+            <div class="content-card" id="card-4">
+                <div class="card-header">
+                    <div class="card-title">💎 컬렉션 (Collection)</div>
+                    <div class="card-desc">
+                        KMDb 서비스 컬렉션 및 특정 주제·계층 정보를 활용한 <strong>자료 큐레이션 및 기술 용도로 활용</strong>
+                    </div>
+                </div>
+                <div class="card-body" style="padding-top: 5px;">
+                    <div class="collection-grid">
+                        <div class="col-card">
+                            2025년 한국영화 복원작 컬렉션
+                            <span>디지털 복원된 고전 영화 필름 및 D시네마 모음</span>
+                        </div>
+                        <div class="col-card">
+                            2026년 우수독립영화 수집 컬렉션
+                            <span>개별 독립영화 수집 입수사건을 연도별로 묶어 컬렉션으로 그룹핑</span>
+                        </div>
+                        <div class="col-card">
+                            한국영화 연표 컬렉션
+                            <span>시대별 사건·행사 전거, 대표작(영화), 영화인(인물) 죽음 등 전거 데이터를 시간 계층화로 표현</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        let currentStep = 1; 
+        
+        function proceedToNext() {
+            if (currentStep < 4) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep++;
+                document.body.classList.add('step-' + currentStep);
+            } else if (currentStep === 4) {
+                // fade-out & move to chapter 8
+                document.body.classList.add('fade-out');
+                setTimeout(() => {
+                    window.location.href = 'presentation_chapter8.html';
+                }, 500);
+            }
+        }
+
+        function proceedToPrev() {
+            if (currentStep > 1) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep--;
+                document.body.classList.add('step-' + currentStep);
+            } else {
+                window.location.href = 'presentation_chapter6.html#last';
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') proceedToPrev();
+        });
+        
+        window.addEventListener('click', proceedToNext);
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-4)으로 세팅
+        if (location.hash === '#last') {
+            document.body.classList.remove('step-1');
+            document.body.classList.add('step-4');
+            currentStep = 4;
+        }
+    </script>
+</body>
+</html>

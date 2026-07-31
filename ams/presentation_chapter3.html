@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정보에서 전거로 - 영화 속성 개선 (Chapter 3)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeIn 0.8s ease forwards;
+            transition: opacity 0.6s ease;
+        }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .huge-node {
+            position: fixed;
+            left: 8vw;
+            top: calc(50vh - 90px);
+            width: 180px;
+            height: 180px;
+            background-color: #2980B9;
+            border-radius: 50%;
+            font-size: 40px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 3px;
+            box-shadow: 0 25px 50px rgba(41, 128, 185, 0.4);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .content-wrapper {
+            margin-left: calc(8vw + 240px);
+            display: flex;
+            align-items: flex-start;
+            gap: 60px;
+            opacity: 0;
+            animation: fadeInContent 0.8s ease forwards;
+            animation-delay: 0.1s;
+            transition: all 0.6s ease;
+        }
+
+        @keyframes fadeInContent { to { opacity: 1; } }
+
+        .side-container {
+            display: flex;
+            flex-direction: column;
+            width: 480px; 
+        }
+
+        .side-title {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .title-asis { color: #4361EE; }
+        .title-tobe { color: #2980B9; }
+
+        .tag-badge {
+            font-size: 13px;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .tag-asis { background-color: #4361EE; }
+        .tag-tobe { background-color: #2980B9; }
+        
+        .new-alert {
+            font-size: 13px;
+            background-color: #FF5154;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            margin-left: auto;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.5s ease;
+        }
+        body.step-1 .new-alert { opacity: 1; transform: scale(1); }
+
+        .tree-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 30px; 
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.06);
+            border-top: 4px solid transparent;
+        }
+        .asis-tree .tree-layout { border-top-color: #4361EE; }
+        .tobe-tree .tree-layout { border-top-color: #2980B9; }
+
+        .tobe-tree {
+            opacity: 0;
+            transform: translateX(40px);
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        body.step-1 .tobe-tree { opacity: 1; transform: translateX(0); }
+        body.step-1 .asis-tree { opacity: 0.5; }
+
+        .node-group {
+            display: flex;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .node-1d {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            z-index: 2;
+            flex-shrink: 0;
+            word-break: keep-all;
+            text-align: center;
+        }
+
+        .asis-node { background-color: #4361EE; box-shadow: 0 8px 16px rgba(67, 97, 238, 0.25); transition: all 0.5s ease; }
+        .tobe-node { background-color: #2980B9; box-shadow: 0 8px 16px rgba(41, 128, 185, 0.25); }
+
+        .node-2d-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-left: 20px; 
+            padding-top: 5px;
+            position: relative;
+            flex-grow: 1;
+        }
+
+        .node-2d-container::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 40px;
+            width: 20px;
+            height: 2px;
+        }
+        .asis-tree .node-2d-container::before { background-color: rgba(67, 97, 238, 0.4); }
+        .tobe-tree .node-2d-container::before { background-color: rgba(41, 128, 185, 0.4); }
+
+        .node-pill {
+            background-color: #f1f2f6;
+            color: #57606f;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid #dfe4ea;
+            transition: all 0.5s ease;
+        }
+
+        body.step-1 .col-deleted .node-1d { background-color: #bdc3c7; box-shadow: none; color: #fff; text-decoration: line-through; }
+        body.step-1 .col-deleted .node-pill { background-color: #f9ebea; color: #e74c3c; border-color: #fadbd8; text-decoration: line-through; }
+
+        .col-new .node-1d { background-color: #FF5154; box-shadow: 0 8px 16px rgba(255, 81, 84, 0.3); }
+        .pill-new { background-color: #FF5154; color: #fff; border-color: #FF5154; box-shadow: 0 4px 10px rgba(255, 81, 84, 0.2); }
+
+        .divider {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            align-self: center; 
+            font-size: 60px; 
+            color: #bdc3c7; 
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: all 0.6s ease;
+        }
+        body.step-1 .divider { opacity: 1; transform: translateX(0); }
+
+        /* Step 2 (페이지 전환) 스타일 */
+        body.step-2 .content-wrapper {
+            opacity: 0 !important;
+            transform: scale(0.95);
+        }
+        body.step-2 .huge-node {
+            /* 영화 노드를 아래로 슬쩍 내리며 사라지게 함 (자료 노드와 자리바꿈) */
+            transform: translateY(60px);
+            opacity: 0;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="huge-node">영화</div>
+    <div class="content-wrapper">
+        <div class="side-container asis-tree">
+            <div class="side-title title-asis"><span class="tag-badge tag-asis">AS-IS</span> 기존 속성 체계</div>
+            <div class="tree-layout">
+                <div class="node-group col-deleted">
+                    <div class="node-1d asis-node">작품구분</div>
+                    <div class="node-2d-container">
+                        <span class="node-pill">국내극</span><span class="node-pill">국외극(수입외화)</span>
+                        <span class="node-pill">국내비극</span><span class="node-pill">국외비극</span>
+                        <span class="node-pill">온라인영상콘텐츠</span><span class="node-pill">UCC</span>
+                        <span class="node-pill">기타</span>
+                    </div>
+                </div>
+                <div class="node-group">
+                    <div class="node-1d asis-node">유형구분</div>
+                    <div class="node-2d-container">
+                        <span class="node-pill">극영화</span><span class="node-pill">애니메이션</span>
+                        <span class="node-pill">다큐멘터리</span><span class="node-pill">광고홍보물</span>
+                        <span class="node-pill">교육물</span><span class="node-pill">뮤직비디오</span>
+                        <span class="node-pill">게임</span><span class="node-pill">홈비디오</span>
+                        <span class="node-pill">(실황)공연물</span><span class="node-pill">정보물</span>
+                        <span class="node-pill">기록물</span><span class="node-pill">TV-영화</span>
+                        <span class="node-pill">TV-다큐멘터리</span><span class="node-pill">TV-애니메이션</span>
+                        <span class="node-pill">TV-시리즈</span><span class="node-pill">TV-정보물</span>
+                        <span class="node-pill">TV-기타</span><span class="node-pill">실험영화</span>
+                        <span class="node-pill">미디어아트</span><span class="node-pill">온라인 영화</span>
+                        <span class="node-pill">온라인 다큐멘터리</span><span class="node-pill">온라인 애니메이션</span>
+                        <span class="node-pill">UCC</span><span class="node-pill">뉴스영화</span>
+                        <span class="node-pill">문화영화</span><span class="node-pill">온라인 시리즈</span>
+                        <span class="node-pill">기타</span>
+                    </div>
+                </div>
+                <div class="node-group">
+                    <div class="node-1d asis-node">용도구분</div>
+                    <div class="node-2d-container">
+                        <span class="node-pill">TV용</span><span class="node-pill">극장용</span>
+                        <span class="node-pill">모바일용</span><span class="node-pill">비디오용</span>
+                        <span class="node-pill">인터넷용</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider">➔</div>
+
+        <div class="side-container tobe-tree">
+            <div class="side-title title-tobe">
+                <span class="tag-badge tag-tobe">TO-BE</span> 전거 기반 개선
+                <span class="new-alert">구분 명확화 완비!</span>
+            </div>
+            <div class="tree-layout">
+                <div class="node-group">
+                    <div class="node-1d tobe-node">유형구분</div>
+                    <div class="node-2d-container">
+                        <span class="node-pill">극</span><span class="node-pill">다큐멘터리</span>
+                        <span class="node-pill">애니메이션</span><span class="node-pill">실험영화</span>
+                        <span class="node-pill">공연실황</span><span class="node-pill">뮤직비디오</span>
+                        <span class="node-pill">뉴스영상</span><span class="node-pill">교육/정보물</span>
+                        <span class="node-pill">개인기록물</span><span class="node-pill">기타</span>
+                    </div>
+                </div>
+                <div class="node-group col-new">
+                    <div class="node-1d tobe-node">형식구분</div>
+                    <div class="node-2d-container">
+                        <span class="node-pill pill-new">단일영상</span>
+                        <span class="node-pill pill-new">시리즈</span>
+                        <span class="node-pill pill-new">옴니버스</span>
+                        <span class="node-pill pill-new">세그먼트</span>
+                    </div>
+                </div>
+                <div class="node-group">
+                    <div class="node-1d tobe-node">용도구분</div>
+                    <div class="node-2d-container">
+                        <span class="node-pill">극장용</span><span class="node-pill">비디오용</span>
+                        <span class="node-pill">TV용</span>
+                        <span class="node-pill pill-new">OTT용</span>
+                        <span class="node-pill pill-new">웹용</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+
+        function proceedToNext() {
+            if (currentStep === 0) {
+                document.body.classList.add('step-1');
+                currentStep = 1;
+            } else if (currentStep === 1) {
+                document.body.classList.add('step-2');
+                currentStep = 2;
+                setTimeout(() => {
+                    window.location.href = 'presentation_chapter4.html';
+                }, 800);
+            }
+        }
+
+        function proceedToPrev() {
+            // step-2는 파일 전환 중이므로 되감기 제외
+            if (currentStep === 1) { document.body.classList.remove('step-1'); currentStep = 0; }
+            else if (currentStep === 0) { window.location.href = 'presentation_chapter2.html#last'; }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') proceedToPrev();
+        });
+        
+        window.addEventListener('click', proceedToNext);
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-1)으로 세팅
+        if (location.hash === '#last') {
+            document.body.classList.add('step-1');
+            currentStep = 1;
+        }
+    </script>
+</body>
+</html>

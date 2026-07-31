@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>기타 기능 및 시연 (Chapter 10)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- Scene 1: 기타 신규 기능 쏟아짐 --- */
+        #scene-features {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.8s ease;
+            z-index: 100;
+        }
+
+        .features-title {
+            font-size: 42px;
+            font-weight: 900;
+            color: #8e44ad;
+            margin-bottom: 50px;
+            letter-spacing: -1px;
+            opacity: 0;
+            transform: translateY(-30px);
+            transition: all 0.8s ease 0.1s;
+        }
+
+        .scatter-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            max-width: 1000px;
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border-left: 8px solid #8e44ad;
+            border-radius: 16px;
+            padding: 25px 32px;
+            font-size: 24px;
+            font-weight: 800;
+            color: #2c3e50;
+            box-shadow: 0 15px 35px rgba(142, 68, 173, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            width: auto;
+            white-space: nowrap;
+            box-sizing: border-box;
+            
+            /* 초기 상태: 아래에서 투명하게 대기 */
+            opacity: 0;
+            transform: translateY(80px) scale(0.7);
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .feature-card span:last-child { white-space: nowrap; }
+
+        .feature-card .icon {
+            font-size: 36px;
+        }
+
+        /* 정돈된 배치 (지그재그 제거) */
+        .feature-card:nth-child(even) { margin-top: 0; }
+        .feature-card:nth-child(odd) { margin-top: 0; }
+
+        /* Step 0~1: 각 요소 등장 및 유지 */
+        body.step-0 .features-title, body.step-1 .features-title {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        body.step-0 .feature-card, body.step-1 .feature-card {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* 딜레이 순서 */
+        .f-1 { transition-delay: 0.2s; }
+        .f-2 { transition-delay: 0.35s; }
+        .f-3 { transition-delay: 0.5s; }
+        .f-4 { transition-delay: 0.65s; }
+        .f-5 { transition-delay: 0.8s; }
+
+        /* Step 1에서는 기타기능 유지 (finale이 하단에 등장) */
+        body.step-1 #scene-features {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        /* Step 2에서 화면 뒤로 사라짐 */
+        body.step-2 #scene-features {
+            opacity: 0;
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+
+        /* --- Scene 2: 피날레 메시지 (Chapter 9와 완전히 동일한 하단 배너) --- */
+        #scene-finale {
+            position: fixed;
+            left: 50%;
+            bottom: 6vh;
+            transform: translate(-50%, 120px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.9s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Step 1: 하단에서 슥 등장 */
+        body.step-1 #scene-finale {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        /* Step 2: 아래로 사라짐 */
+        body.step-2 #scene-finale {
+            opacity: 0;
+            transform: translate(-50%, 120px);
+            pointer-events: none;
+        }
+
+        .finale-text {
+            font-size: 54px;
+            font-weight: 900;
+            color: #2c3e50;
+            text-align: center;
+            letter-spacing: -1.5px;
+            padding: 22px 60px;
+            background: #ffffff;
+            border-radius: 50px;
+            box-shadow: 0 20px 50px rgba(142, 68, 173, 0.18);
+            border: 2px solid #e8daef;
+        }
+        
+        .finale-text span {
+            color: #8e44ad;
+        }
+
+        /* --- Scene 3: 최후의 "시연" 텍스트 --- */
+        #scene-demo {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+            background-color: #fafafa;
+        }
+
+        body.step-2 #scene-demo {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        .demo-text {
+            font-size: 220px; /* 화면 꽉 차는 거대한 텍스트 */
+            font-weight: 900;
+            color: #8e44ad;
+            letter-spacing: 30px;
+            margin-left: 30px; /* 자간으로 인한 치우침 보정 */
+            text-shadow: 0 30px 60px rgba(142, 68, 173, 0.2);
+        }
+
+    </style>
+</head>
+<body class="step-0">
+
+    <!-- Scene 1: 기타 신규 기능 -->
+    <div id="scene-features">
+        <div class="features-title">기타 신규 기능</div>
+        <div class="scatter-grid">
+            <div class="feature-card f-1">
+                <span class="icon">🤖</span>
+                <span>AI 기반 OCR 도입</span>
+            </div>
+            <div class="feature-card f-2">
+                <span class="icon">🔲</span>
+                <span>이미지 내 박스 태깅</span>
+            </div>
+            <div class="feature-card f-3">
+                <span class="icon">🎬</span>
+                <span>동영상 장면 기술</span>
+            </div>
+            <div class="feature-card f-4">
+                <span class="icon">🚀</span>
+                <span>대용량 파일 업로드 가능</span>
+            </div>
+            <div class="feature-card f-5">
+                <span class="icon">📁</span>
+                <span>일괄 업로드 가능</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scene 2: 피날레 메시지 (Chapter 9와 동일하게 훅 튀어나옴) -->
+    <div id="scene-finale">
+        <div class="finale-text">
+            <span>new AMS</span> 시연 예정
+        </div>
+    </div>
+
+    <!-- Scene 3: 최후의 화면 (시연) -->
+    <div id="scene-demo">
+        <div class="demo-text">시연</div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        
+        function proceedToNext() {
+            if (currentStep < 2) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep++;
+                document.body.classList.add('step-' + currentStep);
+            }
+        }
+
+        function proceedToPrev() {
+            if (currentStep > 0) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep--;
+                document.body.classList.add('step-' + currentStep);
+            } else {
+                // 첫 스텝에서 뒤로가기 시 9번 장표로 이동
+                window.location.href = 'presentation_chapter9.html#last';
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') proceedToPrev();
+        });
+        
+        window.addEventListener('click', proceedToNext);
+    </script>
+</body>
+</html>

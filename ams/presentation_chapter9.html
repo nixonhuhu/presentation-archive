@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아카이브 전반을 담은 시스템 (Chapter 9)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- Scene 1: 목차 (Chapter 0 리바이벌) --- */
+        #scene-toc {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            z-index: 100;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            background-color: #fafafa;
+        }
+
+        .toc-item {
+            font-size: 56px;
+            font-weight: 800;
+            color: #34495e;
+            text-align: center;
+            letter-spacing: -1px;
+            transition: all 1s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* 0번 파일 액션: 1번은 바로 사라지고, 2번은 줌인 */
+        body.step-1 #scene-toc .toc-sub,
+        body.step-2 #scene-toc .toc-sub, body.step-3 #scene-toc .toc-sub,
+        body.step-4 #scene-toc .toc-sub, body.step-5 #scene-toc .toc-sub,
+        body.step-6 #scene-toc .toc-sub, body.step-7 #scene-toc .toc-sub {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        body.step-1 #scene-toc .toc-main {
+            transform: scale(1.6) translateY(20px);
+            /* 컬러 변경 없음 */
+        }
+        
+        /* 줌인 된 텍스트가 사라지고 다음 씬으로 */
+        body.step-2 #scene-toc, body.step-3 #scene-toc, body.step-4 #scene-toc, body.step-5 #scene-toc, body.step-6 #scene-toc, body.step-7 #scene-toc {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(2.5);
+        }
+
+        /* --- Scene 2: 메인 컨텐츠 영역 (퍼플 테마) --- */
+        #scene-main {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5vh 5vw;
+            box-sizing: border-box;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 1s ease 0.3s;
+        }
+
+        body.step-2 #scene-main, body.step-3 #scene-main, body.step-4 #scene-main, body.step-5 #scene-main, body.step-6 #scene-main, body.step-7 #scene-main {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+
+        /* 상단 타이틀 영역 */
+        .header-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .main-title {
+            font-size: 42px;
+            font-weight: 900;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+        }
+
+        .badge-compare {
+            display: inline-flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .badge-box {
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .b-asis { background: #f1f2f6; color: #7f8c8d; border: 1px solid #dfe4ea; text-decoration: line-through; }
+        .b-tobe { background: #f5eef8; color: #8e44ad; border: 2px solid #d7bde2; font-weight: 800; }
+
+        /* 파이프라인 레이아웃 (가로 흐름) */
+        .pipeline-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .pipe-node {
+            background: #ffffff;
+            border: 3px solid #d7bde2;
+            color: #8e44ad;
+            border-radius: 16px;
+            padding: 15px 25px;
+            font-size: 20px;
+            font-weight: 800;
+            box-shadow: 0 10px 25px rgba(142, 68, 173, 0.1);
+            transition: all 0.4s ease;
+            position: relative;
+            z-index: 10;
+        }
+
+        .pipe-arrow {
+            font-size: 24px;
+            color: #d7bde2;
+            font-weight: 900;
+        }
+
+        /* 활성화된 노드 스타일 */
+        .pipe-node.active {
+            background: #8e44ad;
+            color: #ffffff;
+            transform: scale(1.15);
+            box-shadow: 0 15px 35px rgba(142, 68, 173, 0.3);
+            border-color: #8e44ad;
+        }
+
+        /* 하단 서포팅 메뉴 */
+        .support-menus {
+            display: flex;
+            gap: 15px;
+            margin-top: -15px;
+            margin-bottom: 40px;
+        }
+        .support-node {
+            background: #fdfefe;
+            border: 2px dashed #bb8fce;
+            color: #a569bd;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        /* 하단 상세 설명 카드 영역 */
+        .details-container {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .detail-card {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            background: #ffffff;
+            border-left: 8px solid #8e44ad;
+            border-radius: 20px;
+            padding: 35px 40px;
+            box-shadow: 0 15px 40px rgba(142, 68, 173, 0.08);
+            box-sizing: border-box;
+            
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+            pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        body.step-2 #detail-acq, 
+        body.step-3 #detail-cat,
+        body.step-4 #detail-trans,
+        body.step-5 #detail-pres,
+        body.step-6 #detail-pres,
+        body.step-7 #detail-pres {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .d-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #8e44ad;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .d-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .d-list li {
+            position: relative;
+            padding-left: 24px;
+            font-size: 18px;
+            color: #34495e;
+            line-height: 1.5;
+            font-weight: 500;
+            word-break: keep-all;
+        }
+
+        .d-list li::before {
+            content: '📌';
+            position: absolute;
+            left: 0;
+            font-size: 16px;
+        }
+
+        .d-list li strong {
+            color: #2c3e50;
+            font-weight: 800;
+            background: #f4ecf7;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        /* --- Scene 3: 피날레 메시지 (기존 화면 유지한 채 하단에서 슥 등장) --- */
+        #scene-finale {
+            position: fixed;
+            left: 50%;
+            bottom: 6vh;
+            transform: translate(-50%, 120px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.9s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        body.step-7 #scene-finale {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        .finale-text {
+            font-size: 54px;
+            font-weight: 900;
+            color: #2c3e50;
+            text-align: center;
+            letter-spacing: -1.5px;
+            padding: 22px 60px;
+            background: #ffffff;
+            border-radius: 50px;
+            box-shadow: 0 20px 50px rgba(142, 68, 173, 0.18);
+            border: 2px solid #e8daef;
+        }
+        
+        .finale-text span {
+            color: #8e44ad;
+        }
+
+        /* 페이지 페이드아웃 효과 */
+        body.fade-out {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+    </style>
+</head>
+<body class="step-0">
+
+    <!-- Scene 1: 목차 -->
+    <div id="scene-toc">
+        <div class="toc-item toc-sub">1. 정보와 자료의 구조 개선</div>
+        <div class="toc-item toc-main">2. 아카이브 전반을 담은 시스템</div>
+    </div>
+
+    <!-- Scene 2: 메인 파이프라인 (퍼플 테마) -->
+    <div id="scene-main">
+        
+        <div class="header-area">
+            <div class="main-title">아카이브 파이프라인 전반을 커버하는 AMS</div>
+            <div class="badge-compare">
+                <div class="badge-box b-asis">AS-IS: 카탈로깅 전용 (기초, 영화, 이미지, 관리, 통계 등)</div>
+                <div class="badge-box b-tobe">TO-BE: 아카이브 사업 파이프라인 전체 수용</div>
+            </div>
+        </div>
+
+        <!-- 파이프라인 노드 -->
+        <div class="pipeline-container">
+            <div class="pipe-node active" id="node-acq">수집</div>
+            <div class="pipe-arrow">➔</div>
+            <div class="pipe-node" id="node-cat">정보관리 & 카탈로깅</div>
+            <div class="pipe-arrow">➔</div>
+            <div class="pipe-node" id="node-trans">이관/인수</div>
+            <div class="pipe-arrow">➔</div>
+            <div class="pipe-node" id="node-pres">보존</div>
+            <div class="pipe-arrow">➔</div>
+            <div class="pipe-node" id="node-rest">복원</div>
+        </div>
+
+        <!-- 서포팅 노드 -->
+        <div class="support-menus">
+            <div class="support-node">컬렉션</div>
+            <div class="support-node">검색</div>
+            <div class="support-node">통계</div>
+        </div>
+
+        <!-- 상세 설명 카드 영역 -->
+        <div class="details-container">
+            
+            <!-- 1. 수집 -->
+            <div class="detail-card" id="detail-acq">
+                <div class="d-title">📥 수집 메뉴 고도화</div>
+                <ul class="d-list">
+                    <li><strong>수집활동정보 & 구술활동정보</strong> 신규 기능 도입으로 상세 기술 가능</li>
+                    <li>원칙적 <strong>'1자료 = 1입수사건 종속'</strong> 적용 및 입수사건 내 히스토리 관리 (신규 사건 무한 생성 방지)</li>
+                    <li>컬렉션 기능을 통한 <strong>입수사건 계층화</strong> (예: 흩어진 사건들을 '2026년 독립영화아카이브' 컬렉션으로 그룹핑)</li>
+                </ul>
+            </div>
+
+            <!-- 2. 정보관리/카탈로깅 -->
+            <div class="detail-card" id="detail-cat">
+                <div class="d-title">🗂️ 정보관리 & 카탈로깅 집중</div>
+                <ul class="d-list">
+                    <li><strong>정보관리</strong>: 새롭게 도입된 5개의 '전거 데이터(영화, 인물, 단체, 행사, 사건)' 전문 관리</li>
+                    <li><strong>카탈로깅</strong>: 신규 마련된 11개 자료 분류체계에 맞춰 데이터를 체계적으로 입력하는 핵심 기능</li>
+                    <li>기존 AMS에 파편화되어 있던 대부분의 카탈로깅 기능이 <strong>이 하나의 메뉴에 완벽하게 집중</strong>됨</li>
+                </ul>
+            </div>
+
+            <!-- 3. 이관/인수 -->
+            <div class="detail-card" id="detail-trans">
+                <div class="d-title">🔄 이관/인수 프로세스 자동화</div>
+                <ul class="d-list">
+                    <li>수집 ➔ 카탈로깅, 카탈로깅 ➔ 보존 등 자료가 넘어가는 전 과정을 <strong>AMS 내에서 시스템화</strong></li>
+                    <li>별도의 <strong>엑셀 리스트 수작업 작성 불필요</strong></li>
+                    <li>기안 및 승인을 위한 <strong>그룹웨어 플레이 불필요</strong>, 시스템 내에서 자동 이관/인수 조치</li>
+                </ul>
+            </div>
+
+            <!-- 4. 보존/복원 -->
+            <div class="detail-card" id="detail-pres">
+                <div class="d-title">🛡️ 보존 & 복원 기능 시스템 편입</div>
+                <ul class="d-list">
+                    <li><strong>보존</strong>: 단계별 보존기록카드 기능 반영 및 보존실 환경·출입 이력 등 <strong>공간 관리 기능</strong> 추가</li>
+                    <li><strong>복원</strong>: 팀 내 구글 시트로 임의 관리하던 파이프라인을 <strong>정식 시스템 기능으로 탑재</strong></li>
+                    <li>복원의 베이스가 되는 소스 자료 등을 한눈에 파악할 수 있는 <strong>시각화 뷰 및 연계 기능</strong> 제공</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scene 3: 피날레 메시지 -->
+    <div id="scene-finale">
+        <div class="finale-text">
+            <span>new AMS</span> 시연 예정
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        
+        function updateNodes() {
+            // 노드 활성화 초기화
+            document.querySelectorAll('.pipe-node').forEach(n => n.classList.remove('active'));
+            
+            if (currentStep === 2) {
+                document.getElementById('node-acq').classList.add('active');
+            } else if (currentStep === 3) {
+                document.getElementById('node-cat').classList.add('active');
+            } else if (currentStep === 4) {
+                document.getElementById('node-trans').classList.add('active');
+            } else if (currentStep === 5) {
+                document.getElementById('node-pres').classList.add('active');
+            } else if (currentStep === 6) {
+                document.getElementById('node-pres').classList.add('active');
+                document.getElementById('node-rest').classList.add('active');
+            }
+        }
+
+        function proceedToNext() {
+            if (currentStep === 0) {
+                // 1번 항목 사라짐, 2번 항목 컬러 유지한 채로 줌인
+                document.body.classList.add('step-1');
+                currentStep = 1;
+                
+                // 줌인 애니메이션 후, 엔터 없이 자동으로 파이프라인 화면으로 전환
+                setTimeout(() => {
+                    document.body.classList.remove('step-1');
+                    document.body.classList.add('step-2');
+                    currentStep = 2;
+                    updateNodes();
+                }, 1200);
+
+            } else if (currentStep >= 2 && currentStep < 6) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep++;
+                document.body.classList.add('step-' + currentStep);
+                updateNodes();
+            } else if (currentStep === 6) {
+                // 피날레 텍스트 노출 (아래에서 훅 올라오며 커지는 애니메이션)
+                document.body.classList.remove('step-6');
+                document.body.classList.add('step-7');
+                currentStep = 7;
+            } else if (currentStep === 7) {
+                // 10번 파일로 이동
+                document.body.classList.add('fade-out');
+                setTimeout(() => {
+                    window.location.href = 'presentation_chapter10.html';
+                }, 500);
+            }
+        }
+
+        function proceedToPrev() {
+            if (currentStep === 7) {
+                document.body.classList.remove('step-7');
+                document.body.classList.add('step-6');
+                currentStep = 6;
+                updateNodes();
+            } else if (currentStep >= 3 && currentStep <= 6) {
+                document.body.classList.remove('step-' + currentStep);
+                currentStep--;
+                document.body.classList.add('step-' + currentStep);
+                updateNodes();
+            } else if (currentStep === 2) {
+                // 파이프라인 인트로 이전 = 목차 화면(step-0)으로 복귀
+                document.body.classList.remove('step-2');
+                currentStep = 0;
+                updateNodes();
+            } else if (currentStep === 0) {
+                window.location.href = 'presentation_chapter8.html#last';
+            }
+            // step-1(자동 전환 과도 상태)에서는 되감기 무시
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') proceedToPrev();
+        });
+        
+        window.addEventListener('click', proceedToNext);
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-7)으로 세팅
+        if (location.hash === '#last') {
+            document.body.classList.add('step-7');
+            currentStep = 7;
+            // step-7 파이프라인 노드 상태(보존+복원 활성) 복원
+            const np = document.getElementById('node-pres');
+            const nr = document.getElementById('node-rest');
+            if (np) np.classList.add('active');
+            if (nr) nr.classList.add('active');
+        }
+    </script>
+</body>
+</html>

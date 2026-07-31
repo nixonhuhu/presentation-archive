@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>발표자료 아카이브</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+        :root {
+            --ink: #1a1c1f;
+            --ink-soft: #6b7178;
+            --paper: #f6f5f2;
+            --card: #ffffff;
+            --line: #e4e2dd;
+            --accent: #FF5154;
+            --accent-deep: #d83b3e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--paper);
+            color: var(--ink);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            padding: clamp(32px, 6vw, 90px) clamp(20px, 6vw, 96px);
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-feature-settings: "tnum";
+        }
+
+        /* ---------- Masthead ---------- */
+        .masthead {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-bottom: clamp(36px, 5vw, 64px);
+            border-bottom: 2px solid var(--ink);
+        }
+
+        .masthead-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: clamp(40px, 7vw, 90px);
+        }
+
+        .brand-tag {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--accent-deep);
+            text-transform: uppercase;
+        }
+
+        .brand-meta {
+            font-size: 13px;
+            letter-spacing: 1px;
+            color: var(--ink-soft);
+        }
+
+        .masthead h1 {
+            font-size: clamp(44px, 9vw, 132px);
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            line-height: 0.95;
+            word-break: keep-all;
+        }
+
+        .masthead h1 .accent { color: var(--accent); }
+
+        .masthead-sub {
+            margin-top: clamp(20px, 3vw, 34px);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            font-size: clamp(15px, 1.6vw, 18px);
+            color: var(--ink-soft);
+            font-weight: 500;
+        }
+
+        .count-pill {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 7px;
+            padding: 6px 15px;
+            background: var(--ink);
+            color: #fff;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .count-pill .n { color: var(--accent); font-size: 15px; }
+
+        /* ---------- Catalog ---------- */
+        .catalog {
+            max-width: 1200px;
+            margin: clamp(36px, 5vw, 60px) auto 0;
+        }
+
+        .catalog-label {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+            margin-bottom: 26px;
+        }
+        .catalog-label::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line);
+        }
+
+        .entry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: clamp(18px, 2vw, 26px);
+        }
+
+        /* 아카이브 항목 카드 */
+        .entry {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 30px 30px 26px;
+            text-decoration: none;
+            color: inherit;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+                        box-shadow 0.35s ease,
+                        border-color 0.35s ease;
+        }
+        .entry::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: var(--accent);
+            transform: scaleY(0);
+            transform-origin: top;
+            transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .entry:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 22px 44px -20px rgba(26, 28, 31, 0.28);
+            border-color: transparent;
+        }
+        .entry:hover::before { transform: scaleY(1); }
+
+        .entry-no {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--accent-deep);
+            margin-bottom: 20px;
+        }
+
+        .entry-title {
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.22;
+            word-break: keep-all;
+            margin-bottom: 12px;
+        }
+
+        .entry-desc {
+            font-size: 15px;
+            color: var(--ink-soft);
+            font-weight: 500;
+            line-height: 1.55;
+            word-break: keep-all;
+            margin-bottom: 26px;
+        }
+
+        .entry-foot {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 18px;
+            border-top: 1px solid var(--line);
+            font-size: 13px;
+            color: var(--ink-soft);
+        }
+        .entry-foot .date { letter-spacing: 0.5px; }
+        .entry-foot .go {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: var(--ink);
+            transition: gap 0.3s ease, color 0.3s ease;
+        }
+        .entry:hover .go { color: var(--accent-deep); gap: 11px; }
+        .entry-foot .go .arrow { transition: transform 0.3s ease; }
+        .entry:hover .go .arrow { transform: translateX(2px); }
+
+        /* 다음 항목 자리 표시 (앞으로 쌓일 자리) */
+        .entry.placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: 1.5px dashed var(--line);
+            color: var(--ink-soft);
+            min-height: 240px;
+            text-align: center;
+            cursor: default;
+        }
+        .entry.placeholder:hover {
+            transform: none;
+            box-shadow: none;
+            border-color: var(--line);
+        }
+        .entry.placeholder::before { display: none; }
+        .placeholder-inner .plus {
+            font-size: 34px;
+            font-weight: 300;
+            line-height: 1;
+            margin-bottom: 12px;
+            color: var(--line);
+        }
+        .placeholder-inner .txt {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        footer {
+            max-width: 1200px;
+            margin: clamp(48px, 7vw, 90px) auto 0;
+            padding-top: 24px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12.5px;
+            color: var(--ink-soft);
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 620px) {
+            .entry-grid { grid-template-columns: 1fr; }
+            .masthead h1 { line-height: 1.0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="masthead">
+        <div class="masthead-top">
+            <span class="brand-tag">한국영상자료원 · 정보자원팀</span>
+            <span class="brand-meta mono">PRESENTATION ARCHIVE</span>
+        </div>
+        <h1>발표자료 <span class="accent">아카이브</span></h1>
+
+    </header>
+
+    <main class="catalog">
+        <div class="catalog-label">소장 목록 · Collection</div>
+
+        <div class="entry-grid">
+
+            <!-- 자료 001 -->
+            <a class="entry" href="aeg/aeg.html" target="_blank">
+                <div class="entry-no mono">No. 001</div>
+                <div class="entry-title">보고서를 넘어,<br>경영을 코칭하다</div>
+                <div class="entry-desc">AI 에이전트 기반 법정부 성과관리 플랫폼</div>
+                <div class="entry-foot">
+                    <span class="date mono">2026. 6. 30.</span>
+                    <span class="go">열기 <span class="arrow">→</span></span>
+                </div>
+            </a>
+
+            <a class="entry" href="ams/presentation_chapter0.html" target="_blank">
+                <div class="entry-no mono">No. 002</div>
+                <div class="entry-title">new AMS beta 오픈을 위한 소개</div>
+                <div class="entry-desc">정보와 자료의 구조 개선, 그리고 아카이브 전반을 담은 시스템 소개.</div>
+                <div class="entry-foot">
+                    <span class="date mono">2026. 7. 30.</span>
+                    <span class="go">열기 <span class="arrow">→</span></span>
+                </div>
+            </a>
+
+
+            <!-- 다음 자료가 쌓일 자리 -->
+            <div class="entry placeholder">
+                <div class="placeholder-inner">
+                    <div class="plus">+</div>
+                    <div class="txt mono">NEXT ENTRY</div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <span>발표자료 아카이브</span>
+        <span class="mono">© 2026 · 정보자원팀</span>
+    </footer>
+
+</body>
+</html>

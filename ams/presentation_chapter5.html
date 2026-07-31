@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>유형별 메타데이터 구조 (Chapter 5)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #fafafa;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .main-layout {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 8vw;
+            box-sizing: border-box;
+            gap: 60px;
+        }
+
+        /* 좌측: 타이틀 및 예시 영역 */
+        .left-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .chapter-title {
+            font-size: 56px;
+            font-weight: 900;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            letter-spacing: -1.5px;
+            word-break: keep-all;
+            line-height: 1.2;
+        }
+
+        .chapter-subtitle {
+            font-size: 22px;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+
+        /* 예시 영역 */
+        .example-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-top: 60px;
+            
+            /* Step 제어 */
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        body.step-1 .example-layout, body.step-2 .example-layout {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .ex-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 800;
+            color: white;
+            background-color: #FF5154;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(255, 81, 84, 0.2);
+        }
+
+        /* 공통 정보 영역 */
+        .ex-common {
+            width: 80%;
+            background: #ffffff;
+            border: 3px solid #FF5154;
+            border-radius: 20px;
+            padding: 25px 30px;
+            box-shadow: 0 15px 30px rgba(255, 81, 84, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .ex-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #2c3e50;
+            margin-bottom: 12px;
+        }
+
+        .ex-meta-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .ex-meta {
+            font-size: 15px;
+            color: #57606f;
+            background: #fff5f5;
+            padding: 6px 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            border: 1px solid #ffecec;
+        }
+
+        /* 브랜치 화살표 */
+        .branch-arrows {
+            display: flex;
+            justify-content: center;
+            width: 80%;
+            height: 40px;
+            position: relative;
+        }
+        .branch-arrows::before, .branch-arrows::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            width: 3px;
+            height: 45px;
+            background-color: #ffcccc;
+        }
+        .branch-arrows::before { left: 25%; transform: rotate(-30deg) translateY(-5px); }
+        .branch-arrows::after { right: 25%; transform: rotate(30deg) translateY(-5px); }
+
+        /* 소장자료 컨테이너 */
+        .holdings-container {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            gap: 40px;
+        }
+
+        .ex-holding {
+            flex: 1;
+            background: #fffcfc;
+            border: 2px dashed #FF5154;
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .holding-name {
+            font-size: 18px;
+            font-weight: 800;
+            color: #c0392b;
+            margin-bottom: 15px;
+        }
+
+        .holding-data {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #f1f2f6;
+        }
+        .data-row span:first-child { font-weight: 700; color: #95a5a6; }
+        .data-row span:last-child { font-weight: 700; color: #2c3e50; }
+
+        /* 파일 정보 (Step 2) */
+        .file-container {
+            width: 100%;
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        body.step-2 .file-container {
+            opacity: 1;
+            max-height: 200px;
+            margin-top: 20px;
+        }
+
+        .v-arrow {
+            color: #ffcccc;
+            font-size: 20px;
+        }
+
+        .ex-file {
+            width: calc(100% - 24px);
+            background: #FF5154;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: white;
+            box-shadow: 0 8px 20px rgba(255, 81, 84, 0.2);
+        }
+
+        .ex-file span.file-title {
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .ex-file span.file-desc {
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255,255,255,0.2);
+            padding: 3px 10px;
+            border-radius: 10px;
+        }
+
+
+        /* 우측: 수직 계층 구조 설명 영역 */
+        .right-pane {
+            width: 360px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .layer-box {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 25px;
+            width: 100%;
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            border-left: 6px solid #FF5154; /* 붉은 계열 유지 */
+        }
+
+        .layer-title {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: #FF5154;
+        }
+
+        .layer-desc {
+            font-size: 14.5px;
+            color: #57606f;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            word-break: keep-all;
+        }
+
+        .layer-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .layer-tag {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: #fff5f5;
+            color: #e74c3c;
+            border: 1px solid #ffecec;
+        }
+
+        .h-arrow {
+            font-size: 24px;
+            color: #ffcccc;
+        }
+
+        /* 페이지 페이드아웃 효과 */
+        body.fade-out {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+    </style>
+</head>
+<body class="step-0">
+
+    <div class="main-layout">
+        
+        <!-- 좌측: 타이틀 및 예시 -->
+        <div class="left-pane">
+            <div class="chapter-title">유형별 메타데이터 구조</div>
+            <div class="chapter-subtitle">모든 자료 유형에 동일하게 적용되는 일관된 계층형 설계</div>
+
+            <!-- 시나리오 예시 시각화 -->
+            <div class="example-layout">
+                <!-- 1. 공통 영역 -->
+                <div class="ex-common">
+                    <span class="ex-badge">공통정보</span>
+                    <div class="ex-title">시나리오 : 기생충 (Parasite)</div>
+                    <div class="ex-meta-row">
+                        <span class="ex-meta">생산: 2019</span>
+                        <span class="ex-meta">언어: 한국어</span>
+                        <span class="ex-meta">크기: 190x260</span>
+                    </div>
+                </div>
+
+                <!-- 연결선 -->
+                <div class="branch-arrows"></div>
+
+                <!-- 2. 소장자료 영역 (복본 2개) -->
+                <div class="holdings-container">
+                    
+                    <!-- 복본 A -->
+                    <div class="ex-holding">
+                        <span class="ex-badge" style="background-color: white; color: #FF5154; border: 2px solid #FF5154;">소장자료 정보 1</span>
+                        <div class="holding-name">서비스용 복본 (A)</div>
+                        <div class="holding-data">
+                            <div class="data-row"><span>입수사건</span><span>2020년 정기구입</span></div>
+                            <div class="data-row"><span>보관위치</span><span>영상도서관 열람석</span></div>
+                            <div class="data-row"><span>공개구분</span><span>일반공개</span></div>
+                        </div>
+
+                        <!-- 복본 A의 파일 (Step 2) -->
+                        <div class="file-container">
+                            <div class="v-arrow">⬇</div>
+                            <div class="ex-file">
+                                <span class="file-title">썸네일 이미지 (3건)</span>
+                                <span class="file-desc">웹 활용 및 서비스 연계용</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 복본 B -->
+                    <div class="ex-holding">
+                        <span class="ex-badge" style="background-color: white; color: #FF5154; border: 2px solid #FF5154;">소장자료 정보 2</span>
+                        <div class="holding-name">보존용 복본 (B)</div>
+                        <div class="holding-data">
+                            <div class="data-row"><span>입수사건</span><span>제작사 기증</span></div>
+                            <div class="data-row"><span>보관위치</span><span>제1 보존 수장고</span></div>
+                            <div class="data-row"><span>공개구분</span><span>비공개</span></div>
+                        </div>
+
+                        <!-- 복본 B의 파일 (Step 2) -->
+                        <div class="file-container">
+                            <div class="v-arrow">⬇</div>
+                            <div class="ex-file">
+                                <span class="file-title">원본 스캔 PDF 파일</span>
+                                <span class="file-desc">디지털화 보존 및 열람용</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 우측: 수직 계층 구조 설명 -->
+        <div class="right-pane">
+            
+            <!-- 1. 공통정보 -->
+            <div class="layer-box">
+                <div class="layer-title">1. 공통정보</div>
+                <div class="layer-desc">
+                    자료의 <strong>기본 정보</strong>를 기술함. 같은 자료의 다른 복본(本)들과 그 성질을 공유함.
+                </div>
+                <div class="layer-tags">
+                    <span class="layer-tag">제목</span>
+                    <span class="layer-tag">생산일자</span>
+                    <span class="layer-tag">언어</span>
+                    <span class="layer-tag">크기</span>
+                </div>
+            </div>
+
+            <div class="h-arrow">⬇</div>
+
+            <!-- 2. 소장자료정보 -->
+            <div class="layer-box">
+                <div class="layer-title">2. 소장자료정보</div>
+                <div class="layer-desc">
+                    같은 자료의 <strong>각 복본에 대한 개별 기술</strong>임. 물성에 따라 달라지는 메타 정보를 관리함.
+                </div>
+                <div class="layer-tags">
+                    <span class="layer-tag">입수사건</span>
+                    <span class="layer-tag">보관위치</span>
+                    <span class="layer-tag">공개구분</span>
+                    <span class="layer-tag">배가번호</span>
+                </div>
+            </div>
+
+            <div class="h-arrow">⬇</div>
+
+            <!-- 3. 파일정보 -->
+            <div class="layer-box">
+                <div class="layer-title">3. 파일정보</div>
+                <div class="layer-desc">
+                    소장자료에 대한 <strong>첨부 파일</strong>임. 썸네일 등을 별도 자료가 아닌 하위 파일로 종속시켜 인식함.
+                </div>
+                <div class="layer-tags">
+                    <span class="layer-tag">PDF (디지털화)</span>
+                    <span class="layer-tag">썸네일 (자동 생성)</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        let currentStep = 0;
+        
+        function proceedToNext() {
+            if (currentStep === 0) {
+                document.body.classList.remove('step-0');
+                document.body.classList.add('step-1');
+                currentStep = 1;
+            } else if (currentStep === 1) {
+                document.body.classList.remove('step-1');
+                document.body.classList.add('step-2');
+                currentStep = 2;
+            } else if (currentStep === 2) {
+                // fade out & move to chapter 6
+                document.body.classList.add('fade-out');
+                setTimeout(() => {
+                    window.location.href = 'presentation_chapter6.html';
+                }, 500);
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') proceedToNext();
+            else if (e.key === 'ArrowLeft') {
+                if (currentStep === 2) { document.body.classList.remove('step-2'); document.body.classList.add('step-1'); currentStep = 1; }
+                else if (currentStep === 1) { document.body.classList.remove('step-1'); document.body.classList.add('step-0'); currentStep = 0; }
+                else { window.location.href = 'presentation_chapter4.html#last'; }
+            }
+        });
+        
+        window.addEventListener('click', proceedToNext);
+
+        // 이전 파일에서 뒤로 진입한 경우: 마지막 스텝(step-2)으로 세팅
+        if (location.hash === '#last') {
+            document.body.classList.remove('step-0');
+            document.body.classList.add('step-2');
+            currentStep = 2;
+        }
+    </script>
+</body>
+</html>
